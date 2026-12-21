@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+message: "Please cite the paper when using the formalization."
+title: "Mobile constraint logic and token sliding on outerplanar graphs"
+type: software
+authors:
+  - family-names: Mouawad
+    given-names: Amer E.
+    affiliation: American University of Beirut
+  - family-names: Siebertz
+    given-names: Sebastian
+    affiliation: University of Bremen
+version: "1.0.0"
+date-released: "2026-12-21"
+repository-code: "https://github.com/sebastian-siebertz/mobile-constraint-logic"
+license: Apache-2.0
+abstract: >-
+  The paper and Lean 4 formalization establish the hardness of token sliding
+  on outerplanar graphs of pathwidth at most five via mobile constraint logic.
+  The formalization takes Wrochna's word reconfiguration hardness theorem as
+  an external input. The Apache licence covers the code, scripts and project
+  documentation. The authors reserve all rights in the paper and its figures.
+keywords:
+  - token sliding
+  - reconfiguration
+  - outerplanar graphs
+  - Lean 4
+  - PSPACE
+preferred-citation:
+  type: unpublished
+  title: "Mobile constraint logic and token sliding on outerplanar graphs"
+  authors:
+    - family-names: Mouawad
+      given-names: Amer E.
+    - family-names: Siebertz
+      given-names: Sebastian
+  year: 2026
+  notes: Preprint

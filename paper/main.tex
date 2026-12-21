@@ -1,0 +1,1646 @@
+% Build with pdflatex main, bibtex main, then pdflatex main twice.
+% All figures are drawn below. The only companion file is refs.bib.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=26mm,top=25mm,bottom=27mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{placeins}
+\usepackage{hyperref}
+\definecolor{ink}{RGB}{28,47,65}
+\definecolor{edgeblue}{RGB}{21,85,133}
+\definecolor{teal}{RGB}{0,105,95}
+\definecolor{rust}{RGB}{164,68,17}
+\definecolor{quiet}{RGB}{77,89,99}
+\hypersetup{pdftitle={Mobile constraint logic and token sliding on outerplanar graphs},
+  pdfauthor={Amer E. Mouawad and Sebastian Siebertz},hidelinks}
+\urlstyle{same}
+\providecommand{\doi}[1]{\href{https://doi.org/#1}{\nolinkurl{doi:#1}}}
+\setlength{\emergencystretch}{1.5em}
+\setlength{\parindent}{1.35em}
+\setlength{\parskip}{2pt plus 1pt minus 1pt}
+\setlength{\textfloatsep}{14pt plus 3pt minus 3pt}
+\setlength{\intextsep}{13pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{.9}
+\renewcommand{\bottomfraction}{.85}
+\renewcommand{\textfraction}{.09}
+\renewcommand{\floatpagefraction}{.8}
+\renewcommand{\arraystretch}{1.16}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
+\setcounter{tocdepth}{2}
+\usepackage[all,defaultlines=3]{nowidow}
+\raggedbottom
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newcommand{\TS}{\textnormal{\textsc{Token Sliding}}}
+\newcommand{\MCL}{\textnormal{\textsc{Mobile Constraint Logic}}}
+\newcommand{\HW}{\textnormal{$H$-\textsc{Word Reachability}}}
+\newcommand{\PSPACE}{\ensuremath{\mathsf{PSPACE}}}
+\newcommand{\rev}{^{\leftarrow}}
+\newcommand{\secref}[1]{Section~\ref{sec:#1}}
+\newcommand{\figref}[1]{Figure~\ref{fig:#1}}
+\newcommand{\lemref}[1]{Lemma~\ref{lem:#1}}
+\newcommand{\thmref}[1]{Theorem~\ref{thm:#1}}
+\newcommand{\corref}[1]{Corollary~\ref{cor:#1}}
+\tikzset{
+  vertex/.style={circle,draw=ink,fill=white,inner sep=0pt,minimum size=5pt,line width=.6pt},
+  sel/.style={vertex,fill=teal,draw=teal,minimum size=6pt},
+  token/.style={vertex,fill=ink,minimum size=6pt},
+  agent/.style={circle,draw=rust,inner sep=0pt,minimum size=12pt,line width=1.1pt},
+  ordinary/.style={draw=ink,line width=.58pt},
+  weighted/.style={draw=edgeblue,line width=1.42pt},
+  arr/.style={draw=edgeblue,line width=.8pt,-{Latex[length=2.2mm,width=2mm]}},
+  move/.style={draw=quiet,semithick,-{Latex[length=2mm]}},
+  lab/.style={font=\small,text=ink},
+  tag/.style={font=\small\sffamily,text=quiet}
+}
+\title{Mobile constraint logic and token sliding\\on outerplanar graphs}
+\author{Amer E.~Mouawad\\[3pt]
+  {\small American University of Beirut, Lebanon}
+  \and
+  Sebastian Siebertz\\[3pt]
+  {\small University of Bremen, Germany}}
+\date{}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+We prove that \TS{} is \PSPACE-complete on outerplanar graphs of pathwidth at most five.
+This resolves the open problem of determining the complexity of \TS{} on graphs of treewidth at most two.
+Since reachability on trees takes linear time, this determines the treewidth threshold for hardness unless $\mathsf P=\PSPACE$.
+Along the way, we introduce a new intermediate problem, \MCL{}, which we believe to be of independent interest.
+\end{abstract}
+
+%{\small\setlength{\parskip}{0pt}\tableofcontents}
+%\clearpage
+
+\section{Introduction}\label{sec:intro}
+
+Place tokens on the vertices of a graph so that no two tokens occupy
+the same or adjacent vertices. A move slides one token along an edge,
+subject to the same rule. In \TS{} we are given two such placements
+with the same number of tokens and ask whether we can get from one
+to the other. The tokens are indistinguishable.
+
+How does the complexity of \TS{} depend on the treewidth of
+the graph? At treewidth one we have a linear-time algorithm.
+Indeed, graphs of treewidth at most one are forests. No token
+can leave its tree, so we can use the algorithm of Demaine
+et al.~\cite{trees} on each tree separately.
+
+Van der Zanden~\cite{vanderzanden} proved \PSPACE-completeness
+even for planar graphs of maximum degree three and bounded
+bandwidth. Since bounded bandwidth implies bounded treewidth,
+this gives hardness at some constant treewidth. It left open
+the first case beyond forests. Bousquet~\cite{bousquet-hdr}
+conjectured that \TS{} admits a polynomial-time algorithm on
+graphs of treewidth at most two.
+
+We settle this case. Our construction produces \emph{outerplanar}
+graphs, which admit a drawing without crossings in which every vertex
+lies on the outer face. Every such graph has treewidth at most two.
+We call the graph together with such a drawing \emph{outerplane}.
+
+\begin{theorem}\label{thm:main}
+\TS{} is \PSPACE-complete on graphs of treewidth at most two,
+even on outerplanar graphs.
+\end{theorem}
+
+Thus, unless $\mathsf P=\PSPACE$, two is the smallest treewidth
+bound giving \PSPACE-hardness. Our construction also gives
+pathwidth at most five (\corref{five}).
+
+\subsection{Moving free space}\label{sec:results}
+
+The proof starts with a simple observation. A path on six vertices
+can hold at most three tokens. If it holds two, we say that it has
+one unit of \emph{free space}. We count how many more tokens the
+path could hold after rearranging its tokens.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=.83cm,y=1cm,font=\small]
+\foreach \yy/\stage/\leftcount/\rightcount in {0/Before/2/3,-1.42/After/3/2}{
+ \node[tag,anchor=east] at (-.55,\yy) {\stage};
+ \draw[ordinary] (0,\yy)--(11,\yy);
+ \draw[edgeblue,very thick] (5,\yy)--(6,\yy);
+ \foreach \i in {0,...,11}\node[vertex] at (\i,\yy){};
+ \foreach \i in {0,2,8,10}\node[token] at (\i,\yy){};
+ \node[lab,above] at (5,\yy+.02) {$x$};
+ \node[lab,above] at (6,\yy+.02) {$y$};
+ \node[tag] at (2,\yy+.35) {\leftcount{} tokens};
+ \node[tag] at (9,\yy+.35) {\rightcount{} tokens};
+}
+\node[sel] at (6,0){};
+\node[sel] at (5,-1.42){};
+\draw[teal,thick,-{Latex[length=1.9mm]}] (6,-.29)--(5,-.29);
+\draw[rust,thick,-{Latex[length=2mm]}] (2,-.72)--(9,-.72)
+ node[midway,fill=white,inner sep=2pt,font=\small,text=rust]{one unit of free space};
+\end{tikzpicture}
+\caption{Two six-vertex paths joined by edge $xy$. Sliding the token from
+$y$ to $x$ fills the left path and makes room for a token on the right.}
+\label{fig:intro-paths}
+\end{figure}
+
+In \figref{intro-paths} the token moves left and the free space moves
+right. Now imagine a path at every vertex of a graph. If we can
+control where the free space goes and how much of it arrives,
+we can use token slides to simulate an agent walking through the
+graph with a budget. The path with free space tells us \emph{where}
+the agent is. The amount of free space tells us \emph{what it can
+afford}.
+
+We call this walking problem \MCL{} (MCL). Ordinary edges are
+free to traverse. A weighted edge carries one arrow and has a
+cost at each end. The agent can occupy a vertex only if every incident
+arrow points towards it. To cross a weighted edge the agent pays
+the cost at its current end, reverses the arrow and collects the
+amount at the other end. For example, an agent with budget $4$
+can pay $3$ and collect $5$. It can now afford a move costing
+$6$ elsewhere in the graph.
+
+\subsection{The two reductions}
+
+In MCL we ask whether the agent can reach a prescribed position,
+orientation and budget. We first show how a walk of the agent
+can carry out a computation. We then show how token slides can
+simulate such a walk.
+
+\paragraph{From words to walks.}
+In Wrochna's \HW{} problem~\cite{wrochna}, a fixed list of
+allowed consecutive pairs determines which words are valid.
+The task is to turn one valid word into another, changing one
+letter at a time and keeping the word valid.
+
+How can a walk change a word? The graph has two rows. The
+directions of edges in the upper row encode the word, and those
+in the lower row encode a copy that may have blanks. The agent
+writes by walking. Crossing a weighted edge reverses its arrow.
+Retracing the same steps would undo the edit, so we give the
+agent a different route back.
+
+Two vertices serve as starting points for these walks. One is at
+the left of the lower row, the other at the right of the upper row.
+We call them the left and right ends.
+\begin{itemize}
+\item A \emph{writing walk} goes along one row and returns to
+its starting vertex. Starting on the left, the agent can edit
+the copy. Starting on the right, it can edit the word.
+In either case the other row stays fixed.
+\item A \emph{crossing} zigzags between the rows to reach the
+opposite end. It preserves their contents. It succeeds exactly
+when the word is valid and the copy agrees with the word except
+for at most one blank.
+\end{itemize}
+
+Suppose we want to change $(1,2,1)$ to $(1,0,1)$ and both words
+are valid. Each line below shows one whole walk and the contents
+of both rows when the walk ends. Initially the word is $121$
+and the copy is blank.
+\begin{center}
+\begin{tabular}{@{}lllcc@{}}
+\toprule
+Start & Finish & Walk & Word & Copy\\
+\midrule
+Left  & Left  & Write the copy along the lower row & $1\,2\,1$ & $1\,\square\,1$\\
+Left  & Right & Check both rows & $1\,2\,1$ & $1\,\square\,1$\\
+Right & Right & Edit the word along the upper row & $1\,0\,1$ & $1\,\square\,1$\\
+Right & Left  & Check both rows & $1\,0\,1$ & $1\,\square\,1$\\
+Left  & Left  & Clear the lower row & $1\,0\,1$ & $\square\,\square\,\square$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The third walk can edit the entire upper row. Why can only the
+middle letter change? The second and fourth walks check the old
+and new words against the \emph{same} copy, $1\square1$. Both
+words must therefore begin and end with $1$.
+
+How does a crossing check the word? The upper row stores the
+allowed pairs selected at consecutive positions. To represent
+$121$, for example, the pairs $(1,2)$ and $(2,1)$ must agree
+on their shared letter. The agent's budget carries that letter
+from one position to the next. We choose the costs so that the
+agent can afford the entire crossing exactly when the pairs
+form a valid word and the copy passes the same check as in the
+example. \secref{certificate} gives the arithmetic, and
+\secref{scan} shows why the agent cannot skip a test.
+
+\begin{theorem}\label{thm:mcl}
+MCL is \PSPACE-complete on outerplanar graphs of bandwidth at
+most six, even with unary costs and budgets and with the weighted
+edges forming vertex-disjoint paths on the outer face of an
+outerplane drawing.
+\end{theorem}
+
+\paragraph{From agent walks to token slides.}
+For an ordinary move from $x$ to $y$, we transfer free space
+from the path at $x$ to the path at $y$, as in \figref{intro-paths}.
+For a weighted edge we must also enforce the payment and the
+change of direction. We attach a graph called an \emph{interlock}
+to the edge. Its tokens initially block $y$.
+
+Consider the move that costs $3$ and refunds $5$. The agent
+starts with $4$ and finishes with $6$. For a reason explained
+below, we add the same amount to all four numbers. With an
+offset of $7$ the calculation becomes
+\[
+ 4-3+5=6 \qquad\longrightarrow\qquad 11-10+12=13 .
+\]
+The path at $x$ initially has room for $11$ more tokens. Moving
+$10$ tokens from the interlock onto this path opens the edge.
+The one remaining unit of free space crosses to $y$ exactly as
+in \figref{intro-paths}. Finally, we refill the interlock with $12$
+tokens from the path at $y$. This blocks $x$ and leaves $13$
+units of free space at $y$, representing the new budget of $6$.
+
+\paragraph{Why add the offset?}
+A sequence of slides can scatter free space across the graph.
+We must rule out the possibility that two distant regions can
+act independently. Adding a common offset preserves the payment
+test, since both the budget and the cost increase by the same
+amount. It also lets us make the space needed to open any edge
+exceed half the total free space.
+
+While all interlocks are closed, the arrows are fixed. Consider
+the vertices the agent may occupy, joined by ordinary edges.
+Each connected component conserves its own share of free space,
+including the space in the interlocks pointing into it. Just
+after one edge closes, its component holds more than half the
+total. Just before the next edge opens, its component also holds
+more than half. These components must coincide. A single agent
+can therefore walk between the two locations (\secref{soundness}).
+
+The weighted edges in \thmref{mcl} lie on the outer face, so we
+can attach the interlocks outside the drawing. The simulation
+works even when weighted edges share endpoints.
+
+\begin{theorem}\label{thm:sim}
+MCL with unary costs and budgets on outerplane graphs whose
+weighted edges lie on the outer face reduces in polynomial time
+to \TS{} on outerplanar graphs.
+\end{theorem}
+
+Combining \thmref{mcl} and \thmref{sim} proves the hardness
+in \thmref{main}.
+
+\subsection{Width bounds}
+
+A \emph{tree decomposition} assigns a bag of vertices to each node of a tree.
+Every edge must have both ends in a common bag, and the nodes whose bags contain a given vertex must form a nonempty connected subtree.
+The width is the largest bag size minus one.
+Minimizing over all such trees gives the \emph{treewidth}.
+Restricting the tree to a path gives the \emph{pathwidth}.
+
+To see why outerplanar graphs have treewidth at most two, triangulate each biconnected block with at least three vertices.
+Use the triangles as bags, joining two bags when their triangles share a diagonal.
+These adjacencies form a tree, since each diagonal splits the polygon in two.
+The triangles at any vertex occur consecutively around it and hence form a connected subtree.
+Use a two-vertex bag for each bridge and a singleton for each isolated vertex.
+Join the block decompositions at bags containing the shared cut vertex, then connect the trees of distinct components arbitrarily.
+
+The \emph{bandwidth} is the least~$b$ for which a linear ordering places the ends of each edge at distance at most~$b$.
+Sliding a window of $b+1$ vertices along this ordering gives a path decomposition of width at most~$b$.
+Thus
+\[
+ \text{treewidth}\ \le\ \text{pathwidth}\ \le\ \text{bandwidth}.
+\]
+
+The bound of six in \thmref{mcl} concerns the graph on which the
+agent walks. Subdividing its weighted edges lets us restrict the
+costs to one and two while keeping pathwidth at most four
+(\corref{small}). For \TS{} we use the original graph.
+Adding the interlocks creates vertices of unbounded degree and
+hence loses the bandwidth bound. We can, however, process the
+interlocks one at a time in a path decomposition with at most
+six vertices per bag (\corref{five}).
+
+\subsection{Related work}
+
+Hearn and Demaine~\cite{hearn-demaine} used nondeterministic constraint logic to prove hardness of deciding whether some sequence of slides moves a specified token.
+Wrochna~\cite{wrochna} proved hardness at bounded bandwidth.
+Bousquet~\cite{bousquet-hdr} asked for the smallest bandwidth, pathwidth and treewidth bounds giving hardness.
+Bousquet, Deschamps, Mary, Mouawad and Pierron~\cite{tape} also highlighted this question.
+Abbas, Hamieh, Mouawad and Slim~\cite{abbas-width4} proved NP-hardness for both sliding and jumping at treewidth four.
+
+Several attempts to understand the complexity of \TS{} at
+treewidth two focused on particular graph classes.
+In 2016, Hoang and Uehara~\cite{cactus} proposed a
+polynomial-time algorithm for cactus graphs.
+Francis and Prabhakaran later found a counterexample to
+Lemma~6 of their paper, as documented by Hoang~\cite{cactus-note}.
+The complexity of \TS{} on cactus graphs remains open.
+In his 2018 thesis, Hoang~\cite{hoang} suggested
+studying series-parallel graphs.
+In 2022, Bartier, Bousquet and Mouawad~\cite{galactic} asked whether \TS{}
+admits a polynomial-time algorithm on outerplanar graphs
+and on triangulated outerplanar graphs.
+Bousquet~\cite{bousquet-hdr} reported that several
+groups had worked on the treewidth-two case.
+Unless $\mathsf P=\PSPACE$, \thmref{main} answers the
+outerplanar question negatively and refutes the sliding
+part of his conjecture.
+The triangulated case remains open.
+
+Bousquet's conjecture also concerns \emph{token jumping},
+introduced by Kami{\'n}ski, Medvedev and Milani{\v c}~\cite{KMM}.
+Under this rule, a token may move to any unoccupied vertex
+as long as independence is preserved.
+In a companion manuscript, we give a
+polynomial-time algorithm for token jumping on graphs of
+treewidth at most two.
+Thus, unless $\mathsf P=\PSPACE$, requiring tokens to move
+along edges changes the complexity of reachability already
+at treewidth two.
+
+On the algorithmic side, Francis and Prabhakaran~\cite{blockgraphs} extended polynomial-time solvability from trees to block graphs.
+For general surveys about the reconfiguration framework see~\cite{ito-reconf,survey-heuvel,survey-nishimura,survey-param}.
+
+\section{Mobile constraint logic}\label{sec:model}
+
+\subsection{Moves and configurations}
+
+Let $G=(V,E)$ be a finite simple graph. The edges in a set $F\subseteq E$ are \emph{weighted}. Each $e=xy\in F$ has a positive integer cost at each end, denoted by $c(e,x)$ and $c(e,y)$. The remaining edges are \emph{ordinary} and stay undirected.
+
+An orientation $\sigma$ assigns an arrow to each weighted edge. A vertex is \emph{available} if every incident weighted edge points towards it. A configuration $(\sigma,x,Q)$ places an agent at an available vertex $x$ with a nonnegative integer budget $Q$. The rules for moving from $x$ to a neighbour $y$ depend on their edge.
+\begin{itemize}
+\item On an \emph{ordinary edge} $xy$, the agent may move if $y$ is available. The orientation and budget stay unchanged.
+\item On a \emph{weighted edge} $e=xy$, the arrow necessarily points from $y$ to $x$. The move is legal if and only if $Q\ge c(e,x)$ and every other weighted edge at $y$ points towards $y$. The agent pays $c(e,x)$, reverses $e$, moves to $y$ and recovers $c(e,y)$. Its new budget is
+\begin{equation}\label{eq:pay}
+ Q'=Q-c(e,x)+c(e,y).
+\end{equation}
+\end{itemize}
+Both moves are reversible. In particular, $Q^\prime\ge c(e,y)$ after a weighted move. In MCL we ask whether a given start configuration can reach a given target configuration.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,label distance=3pt]
+\foreach \X/\what in {0/Before,5.6/After}{
+ \node[tag] at (\X+1.45,.95) {\what};
+ \draw[ordinary] (\X,0)--(\X+2.9,0);
+ \draw[weighted] (\X,-1.56)--(\X+2.9,-1.56);
+ \foreach \d/\lab/\cost in {0/x/3,2.9/y/5}{
+  \node[sel,label=below:$\lab$] at (\X+\d,0){};
+  \node[vertex,label=below:$\lab$,label=above:$\cost$] at (\X+\d,-1.56){};
+ }}
+\foreach \X/\Y in {0/0,8.5/0,0/-1.56,8.5/-1.56}{
+  \node[sel] at (\X,\Y){}; \node[agent] at (\X,\Y){};}
+\draw[arr] (2.05,-1.56)--(1.15,-1.56);
+\draw[arr] (6.45,-1.56)--(7.35,-1.56);
+\foreach \Y in {0,-1.56}{\draw[move] (3.67,\Y)--(4.83,\Y);}
+\node[anchor=east,tag] at (-.78,0){ordinary};
+\node[anchor=east,tag] at (-.78,-1.56){weighted};
+\foreach \X/\Y/\Q in {1.45/0/4,7.05/0/4,1.45/-1.56/4,7.05/-1.56/6}
+ \node[below=2pt] at (\X,\Y) {$Q=\Q$};
+\end{tikzpicture}
+\caption{The ring marks the agent and filled vertices are available. In both moves the agent travels from $x$ to $y$. On the weighted edge it moves against the arrow and reverses it. The budget becomes $4-3+5=6$.}\label{fig:rules}
+\end{figure}
+
+An arrow excludes its tail. Thus the agent can never follow an arrow, even if one were to allow zero costs at both ends. An ordinary edge, on the other hand, can have both ends available at once (\figref{rules}). We will use precisely this distinction to pass between weighted paths.
+
+In nondeterministic constraint logic, legal orientations are governed by local inflow requirements~\cite{hearn-demaine}. MCL shares with motion planning through stateful gadgets~\cite{gadgets,gadgets-general} the requirement that an agent be present to change a local state. The budget in MCL lets a reversal influence a distant part of the graph without any additional edge between the two regions.
+
+\subsection{The budget is determined by the orientation}
+Write $h_e$ for the current head of $e$, put $m_e=\max_{v\in e}c(e,v)$ and let $d_e=m_e-c(e,h_e)$. A reversal changes the budget and the cost at the head by the same amount. Hence
+\begin{equation}\label{eq:conservation}
+ C=Q+\sum_{e\in F}d_e
+\end{equation}
+is constant. In particular, the payment condition for reversing an edge $e$ is equivalent to
+\begin{equation}\label{eq:afford}
+ m_e+\sum_{f\in F\setminus\{e\}}d_f\le C .
+\end{equation}
+Indeed, substituting $Q=C-\sum_f d_f$ into $Q\ge c(e,h_e)$
+leaves the single term $d_e+c(e,h_e)=m_e$ for $e$.
+This explains why the same test works in either direction.
+We will use it to recognize a payment in a sequence of token slides.
+
+For a fixed start configuration,~\eqref{eq:conservation} determines the budget from the orientation. There are at most $|V|2^{|F|}$ configurations in this conservation class. A nondeterministic search need only store a configuration and a counter up to this bound, which takes polynomial space even for binary costs. Savitch's theorem~\cite{savitch} gives membership of MCL in \PSPACE.
+
+\FloatBarrier
+
+\section{From words to mobile constraint logic}\label{sec:zigzag}
+
+\subsection{Changing one letter by copying a word}\label{sec:rows}
+
+Fix a digraph~$H$, possibly with loops.
+An \emph{$H$-word} is a word over $V(H)$ in which every consecutive pair is an arc of~$H$.
+In \HW{} we are given two~$H$-words of the same length and ask whether one can be transformed into the other by changing a single letter at a time, keeping every intermediate word valid.
+Wrochna proved that there is a fixed~$H$ for which this problem is \PSPACE-complete~\cite{wrochna}.
+We fix such an~$H$, number its vertices $0,\ldots,q-1$, and write $n\ge1$ for the word length.
+
+We first describe the two operations the agent should perform.
+The \emph{upper row} describes a word.
+In block~$i$ it has one bit for each allowed record $(a,w)$.
+In the first block these are all pairs $(0,w)$, and in every later block they are the arcs of~$H$.
+To encode $w_1\cdots w_n$, set just the bit $(w_{i-1},w_i)$ in each block, with $w_0=0$.
+Thus every valid word has a unique encoding.
+To recognize such an encoding we need to check that each block selects one record and that consecutive records overlap.
+
+The \emph{lower row} has bits $y_{i,0},\ldots,y_{i,q-1}$ in block~$i$.
+A full copy has just~$y_{i,w_i}$ set in each block.
+A \emph{partial copy} may omit at most one of these bits in the entire row.
+Call the rows \emph{compatible} if the upper row encodes a valid word and the lower row is a partial copy of it.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=.59cm,y=.80cm,font=\small]
+\foreach \x/\i in {0/1,4/2,8/3}
+ \node[tag] at (\x+1,1.04) {block \i};
+\foreach \y/\name in {0/{word $(1,2,1)$},-1/{common copy},-2/{word $(1,0,1)$}}{
+ \node[anchor=east] at (-.98,\y) {\name};
+ \foreach \x in {0,4,8}{
+   \foreach \k in {0,1,2}{
+    \draw[thin,quiet] (\x+\k-.5,\y-.36) rectangle (\x+\k+.5,\y+.36);
+    \node[font=\small] at (\x+\k,\y) {$0$};
+   }
+ }
+}
+\foreach \x/\y in {1/0,6/0,9/0,1/-1,9/-1,1/-2,4/-2,9/-2}{
+ \fill[teal] (\x-.49,\y-.35) rectangle (\x+.49,\y+.35);
+ \node[white] at (\x,\y) {$1$};}
+\draw[rust,thick,dashed] (3.36,-1.47) rectangle (6.64,-.53);
+\node[anchor=west,tag] (s) at (11.6,-1) {erased block};
+\draw[move] (s.west)--(10.92,-1)--(10.92,-.52)--(7.07,-.52)--(6.68,-.8);
+\end{tikzpicture}
+\caption{With three letters the slots in each block are $0,1,2$.
+The blank block allows the middle letter to change.
+The other two blocks determine their letters uniquely.}\label{fig:copy}
+\end{figure}
+
+Two valid words have a common partial copy exactly when they differ in at most one position.
+Indeed, every difference forces a blank block, and one blank block suffices to hide any one difference (\figref{copy}).
+This gives the following rules for an agent that can be at either end of the rows.
+\begin{enumerate}
+\item At the left end it may rewrite the lower row arbitrarily.
+At the right end it may rewrite the upper row arbitrarily.
+\item It may switch ends, preserving both rows, if they are compatible.
+\end{enumerate}
+Start and finish on the left with the given words above and all zeros below.
+To change one letter, write a common copy, switch ends, write the new word, switch back and clear the copy.
+Conversely, on each trip from left to right and back the same lower row certifies both words.
+They differ in at most one letter.
+The upper row cannot change on the left, so these trips give a word reconfiguration.
+
+\subsection{Checking both rows with one running sum}\label{sec:certificate}
+
+We need to recognize compatibility by reading one bit at a time.
+We may interleave the two rows and insert positions with a single forced symbol.
+Number all positions from $1$ to~$m$.
+At position~$j$ each possible symbol~$s$ has three integer labels $\ell_j(s),r_j(s),f_j(s)$.
+For chosen symbols $s_1,\ldots,s_m$ define the score just before position~$j$ by
+\begin{equation}\label{eq:score}
+ E_j=1+\sum_{k<j}r_k(s_k)+\sum_{k\ge j}\ell_k(s_k).
+\end{equation}
+Test~$j$ passes if $E_j\ge f_j(s_j)$.
+Passing the symbol changes its contribution from~$\ell_j$ to~$r_j$, so the score changes by $r_j-\ell_j$.
+The scan passes if every test passes.
+
+\begin{lemma}[Binary scan]\label{lem:certificate}
+There is a scan with $m=O(n)$ positions that passes exactly on compatible rows.
+Odd positions belong to the upper row and even positions to the lower row.
+The number~$m$ is even and the integer labels have absolute value $O(n^2)$.
+\end{lemma}
+
+\begin{proof}
+Think of the score between blocks as the last letter read, written in multiples of a gap~$G$, with a little slack.
+Reading a record $(a,w)$ should change $Ga$ to $Gw$.
+We must also enforce that exactly one record is selected in each block.
+For this we subtract a large amount~$B$ on entering the block and return it at each selected record.
+The key is to bound the \emph{sum} of the boundary scores.
+Then no single boundary can absorb a discrepancy of size~$B$.
+
+\paragraph{Order of the tests.}
+Put a forced boundary before each block and one at the end.
+In block~$i$, for $d=0,\ldots,q-1$ in order, read the record bits $(a,d)$ in any fixed order and then the copy bit~$y_{i,d}$.
+Boundaries belong to the upper row.
+Insert forced dummies to alternate rows and end with a lower dummy.
+Since~$H$ is fixed, the number~$m$ of positions is $O(n)$.
+Put
+\[
+ N=n+1,\qquad G=3N,\qquad B=2Gq(m+1).
+\]
+
+\paragraph{Choosing a jump and an average.}
+Let $b_0,\ldots,b_n$ be the scores at the~$N$ boundaries, so block~$i$ lies between readings~$b_{i-1}$ and~$b_i$.
+For a position in block~$i$, including its opening boundary, we specify its jump $\delta=r-\ell$ and its average contribution~$\mu$ to these readings.
+The contribution is~$\ell$ at the first~$i$ boundaries and~$r$ at the remaining $N-i$, since the score is tested before the jump.
+Solving $r-\ell=\delta$ and $i\ell+(N-i)r=N\mu$ gives
+\[
+ \ell=\mu-(N-i)\delta/N,\qquad r=\mu+i\delta/N .
+\]
+All jumps below are multiples of~$N$.
+The final boundary has $\ell=r=f=0$.
+\begin{center}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Symbol & Threshold $f$ & Jump $\delta$ & Average $\mu$\\
+\midrule
+Opening boundary & $0$ & $-B$ & $-1$\\
+Set record $(a,w)$ & $Ga-B$ & $B+G(w-a)$ & $3w$\\
+Set copy bit $y_{i,d}$ & $Gd$ & $0$ & $1$\\
+Zero bit or dummy & $-B$ & $0$ & $0$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The last column accounts for the letters and the copy bits separately.
+Each set record contributes $N\cdot3w=Gw$ to the sum.
+Each block costs one unit of the average, and each set copy bit returns one.
+Writing~$Y$ for the total number of set copy bits and including the initial $1$ in~\eqref{eq:score}, we obtain
+\begin{equation}\label{eq:boundarysum}
+ \sum_{i=0}^n b_i
+ =G\sum_{\text{set records }(a,w)}w+N(1+Y-n).
+\end{equation}
+
+\paragraph{Exactly one record.}
+Suppose the scan passes.
+All boundary scores are nonnegative.
+Their sum is less than $B/2$ since the initial $1$ and each of the~$m$ positions contribute less than $Gq$ to the sum.
+If block~$i$ has~$k_i$ set records, then
+\[
+ b_i-b_{i-1}=(k_i-1)B+
+ G\sum_{\text{set records in block }i}(w-a).
+\]
+The left side lies strictly between $-B/2$ and $B/2$.
+The last term has absolute value at most $Gmq<B/2$.
+Hence $|(k_i-1)B|<B$, forcing $k_i=1$.
+
+\paragraph{Bounding the number of copy bits.}
+Write $(a_i,w_i)$ for the chosen record, put $w_0=0$ and let $S_i=b_i-Gw_i$ for $0\le i\le n$.
+The opening boundary subtracts~$B$.
+The record test therefore requires $b_{i-1}\ge Ga_i$, and the jump at the record gives
+\begin{equation}\label{eq:slack}
+ S_i=b_{i-1}-Ga_i\ge0,\qquad
+ \sum_{i=0}^n S_i=N(1+Y-n).
+\end{equation}
+The sum follows from~\eqref{eq:boundarysum}, and $S_0=b_0\ge0$.
+
+Before the record the score is $b_{i-1}-B<0$, so no earlier copy bit can be set.
+After the record it is $Gw_i+S_i$.
+Thus a set bit~$y_{i,d}$ must satisfy
+\[
+ w_i\le d\le w_i+S_i/G .
+\]
+There are at most $1+S_i/G$ integers in this interval.
+Summing over the blocks and including the nonnegative~$S_0$ gives
+\[
+ Y\le n+\frac{\sum_{i=0}^n S_i}{G}
+   =n+\frac{1+Y-n}{3}.
+\]
+Consequently $Y-n\le 1/2$.
+Since~$Y$ is an integer and the slack sum is nonnegative,~$Y$ is either $n-1$ or~$n$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1.52cm,y=.74cm,font=\small]
+\foreach \x/\name in {0/{\text{boundary}},1/{(*,0)},2/{y_{i,0}},3/{(0,1)},4/{y_{i,1}},5/{(*,2)},6/{y_{i,2}},7/{\text{boundary}}}{
+ \node at (\x,1.27) {$\name$};
+ \draw[quiet!25,densely dashed] (\x,.89)--(\x,-3.55);}
+\draw[quiet!60,dashed] (-.27,-1.62)--(7.27,-1.62);
+\node[left] at (-.34,-1.62) {$0$};
+\node[left] at (-.34,-1.22) {$1$};
+\node[left] at (-.34,.35) {$G+1$};
+\node[left] at (-.34,-3.2) {$1-B$};
+\draw[edgeblue,thick] (-.27,-1.22)--(.5,-1.22)--(.5,-3.2)--(3.5,-3.2)--(3.5,.35)--(7.27,.35);
+\foreach \x/\y in {0/-1.22,1/-3.2,2/-3.2,3/-3.2,4/.35,5/.35,6/.35,7/.35}
+ \fill[edgeblue] (\x,\y) circle (2pt);
+\foreach \x/\y in {2/-3.2,6/.35} \draw[rust,thick] (\x,\y) circle(4.5pt);
+\draw[teal,thick] (4,.35) circle (4.5pt);
+\node[text=rust] at (2,-2.48) {$1-B<0$};
+\node[text=teal] at (4.38,-.47) {$G+1\ge G$};
+\node[text=rust] at (6.23,-.47) {$G+1<2G$};
+\end{tikzpicture}
+\caption{One block with record $(0,1)$ and slack one.
+Dots show the score just before a test, with unselected records grouped by target.
+Only slot~$1$ clears its copy threshold.
+The bound on~$Y$ rules out raising the score enough to set another bit.}\label{fig:scores}
+\end{figure}
+
+\paragraph{Reading the word.}
+Now every slack is at most $N<G$.
+Thus the only possible copy slot in block~$i$ is~$w_i$ (\figref{scores}), and at most one block is blank.
+Moreover
+\[
+ Gw_{i-1}+S_{i-1}=b_{i-1}=Ga_i+S_i .
+\]
+Division by~$G$ gives the same quotient on both sides, so $a_i=w_{i-1}$.
+The records encode a valid word.
+
+Conversely, on compatible rows the jump in block~$i$ is $G(w_i-w_{i-1})$.
+Thus all slacks are equal, and \eqref{eq:boundarysum} gives their common value $1+Y-n\in\{0,1\}$.
+The boundary, record and copy tests all pass.
+The score never drops below $-B$, which verifies the remaining tests.
+Finally, $G=O(n)$ and $B=O(n^2)$, so the same quadratic bound holds for all three labels.
+\end{proof}
+
+\subsection{A graph for the scan}\label{sec:graph}
+
+We next implement the rules of \secref{rows}.
+The two symbols at each bit satisfy $f_j(0)\le f_j(1)$ by the table in the proof of \lemref{certificate}.
+Index the single symbol at a forced position by $0$.
+We use only this ordering of thresholds and the form of~\eqref{eq:score}.
+
+\paragraph{Storing a choice.}
+Orient all edges of a weighted path towards one vertex, called its \emph{selection}.
+That vertex is the only available one on the path when no further weighted edges meet it.
+A weighted move shifts the selection by one step and preserves this description.
+An ordinary move between paths leaves both selections in place.
+We call the path containing the agent the \emph{current path} and all other paths \emph{external}.
+
+We want each external selection to contribute one term of the score.
+The agent's own position should have no effect on the test.
+Give each vertex a value $p(v)$ and each weighted edge an offset $t(e)$.
+For a constant~$\Lambda$ to be fixed, set
+\begin{equation}\label{eq:potential}
+ c(e,v)=\Lambda+t(e)+p(v),\qquad
+ Q=\Lambda+1+\sum_{v\ \mathrm{selected}} p(v).
+\end{equation}
+We use the budget formula to initialize the agent.
+It continues to hold, since a weighted step from~$x$ to~$y$ changes both sides by $p(y)-p(x)$.
+The agent is at the current selection, so its contribution cancels in the payment test.
+A weighted edge incident with the agent is affordable exactly when
+\begin{equation}\label{eq:external}
+ 1+\sum_{v\ \mathrm{selected\ on\ external\ paths}}p(v)\ \ge\ t(e).
+\end{equation}
+The agent can therefore read a sum over the other paths while moving along its own.
+
+\paragraph{The zigzag.}
+Join centres $T_0,T_1,\ldots,T_{m+1}$ in this order by ordinary edges.
+Place the even centres on top and the odd centres below.
+For each $j=1,\ldots,m$ put a \emph{channel} between~$T_{j-1}$ and~$T_{j+1}$ in their common row.
+Channel~$j$ stores the symbol for test~$j$ (\figref{channel}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small]
+\foreach \i in {0,...,7}{
+ \pgfmathsetmacro{\yy}{1.27*(1-mod(\i,2))}
+ \coordinate (t\i) at (1.18*\i,\yy);}
+\draw[ordinary] (t0)--(t1)--(t2)--(t3)--(t4)--(t5)--(t6)--(t7);
+\foreach \a/\b/\i in {0/2/1,2/4/3,4/6/5}
+ \draw[edgeblue,dashed,thick] (t\a)--(t\b) node[midway,above] {$s_{\i}$};
+\foreach \a/\b/\i in {1/3/2,3/5/4,5/7/6}
+ \draw[edgeblue,dashed,thick] (t\a)--(t\b) node[midway,below] {$s_{\i}$};
+\foreach \i in {0,2,4,6}\node[vertex,label=above:$T_{\i}$] at (t\i) {};
+\foreach \i in {1,3,5,7}\node[vertex,label=below:$T_{\i}$] at (t\i) {};
+\node[tag] at (4.13,-1.23) {(a) Six channels};
+\begin{scope}[xshift=10.02cm,yshift=-.57cm]
+\coordinate (a) at (0,0);\coordinate (b) at (3.85,0);
+\coordinate (r0) at (0,.73);\coordinate (p0) at (.03,1.4);
+\coordinate (r1) at (.33,2.39);\coordinate (l0) at (3.85,.73);
+\coordinate (l1) at (3.52,2.39);
+\draw[weighted] (a)--(r0)--(p0)--(r1) (b)--(l0)--(l1);
+\draw[ordinary] (r0)--(l0)--(p0)--(l1)--(r1);
+\node[vertex,label=below:$T_{j-1}$] at (a){};
+\node[vertex,label=below:$T_{j+1}$] at (b){};
+\foreach \s in {0,1}{
+ \node[vertex,label=left:$R_\s$] at (r\s){};
+ \node[vertex,label=right:$L_\s$] at (l\s){};}
+\node[vertex,label=left:$P_0$] at (p0){};
+\node[tag] at (1.925,-.66) {(b) A binary channel};
+\end{scope}
+\end{tikzpicture}
+\caption{Each dashed span in (a) stands for a channel.
+In (b) the heavy arms are weighted and the thin edges are ordinary.
+The horizontal edges preserve a bit.
+The two edges from~$P_0$ to the opposite arm allow a change.}\label{fig:channel}
+\end{figure}
+
+\paragraph{One channel.}
+Suppress the index~$j$ on its vertices.
+For a bit, use two weighted arms in the orders
+\[
+ T_{j-1}, R_0,P_0,R_1 \qquad\text{and}\qquad T_{j+1},L_0,L_1 .
+\]
+Add the ordinary \emph{matches} $R_0L_0,R_1L_1$ and the ordinary \emph{writing edges} $P_0L_0,P_0L_1$.
+At a forced position omit $P_0,R_1,L_1$, leaving just two one-edge arms and one match.
+The letters~$L$ and~$R$ indicate which vertex records the symbol when the agent is at the left or right end of the graph.
+
+The arms incident with~$T_i$ together form a single weighted path~$W_i$, for $0\le i\le m+1$.
+The current path can change in two ways.
+A channel move along an ordinary edge changes its index by two.
+A move along the central zigzag changes the index by one and switches rows.
+
+\paragraph{End configurations.}
+At the left end select $T_0,T_1$ and, in each channel~$j$, the vertex~$L_{s_j}$.
+Place the agent at~$T_1$.
+At the right end select $T_m,T_{m+1}$ and all the~$R_{s_j}$, with the agent at~$T_m$.
+Each prescription selects exactly one vertex on each~$W_i$.
+Orient the paths towards their selections and use~\eqref{eq:potential} for the budget.
+
+\paragraph{Embedding.}
+Place the upper row from left to right, then the lower row from right to left, around a disk.
+Within a channel go out along the first arm and back along the second for odd~$j$, reversing this order for even~$j$.
+All weighted edges are on the boundary.
+The matches are nested, with the two writing edges at~$P_0$ in the strip between the two matches.
+The central zigzag fits in the region between the rows.
+This gives an outerplane drawing.
+
+\paragraph{Bandwidth.}
+Put~$T_0$ first and~$T_{m+1}$ last.
+Between them list the channels in increasing order, inserting the centre~$T_j$ second in block~$j$.
+The order within each block is
+\[
+ R_0,\ T_j,\ P_0,\ R_1,\ L_1,\ L_0
+ \qquad\text{or, for a forced symbol,}\qquad
+ R_0,\ T_j,\ L_0 .
+\]
+Consecutive centres are at distance at most six.
+The only other edges between blocks join~$T_{j-1}$ to the first vertex of block~$j$ or its last vertex to~$T_{j+1}$.
+They span at most five and two positions, respectively.
+Every edge within a block spans at most five.
+
+\paragraph{Values and costs.}
+We want an interior centre to impose a penalty and an end centre to waive it.
+We also want a writing vertex on an external path to be tolerable only at an end.
+One penalty suffices for both purposes.
+Put
+\[
+ D=m+2+\max_{j,s}|f_j(s)|+\sum_{j=1}^m\max_s\{|\ell_j(s)|,|r_j(s)|\}.
+\]
+Thus $1$ plus any sum using at most one~$\ell$ or~$r$ per channel has absolute value less than~$D$, even after subtracting any one threshold.
+Take $\Lambda=6D$ in~\eqref{eq:potential} and set
+\begin{equation}\label{eq:values}
+\begin{aligned}
+ p(L_s)&=\ell_j(s),& p(R_s)&=r_j(s),& p(P_0)&=-2D,\\
+ p(T_0)&=p(T_{m+1})=0,& p(T_i)&=-2D &&(1\le i\le m).
+\end{aligned}
+\end{equation}
+Call the weighted edge immediately preceding~$R_s$ on its arm, read from~$T_{j-1}$, its \emph{entrance}.
+Use offsets
+\begin{equation}\label{eq:offset}
+ t(e)=
+ \begin{cases}
+ -2D+f_j(s)&\text{if $e$ is the entrance of $R_s$ in channel $j$,}\\
+ -3D&\text{otherwise.}
+ \end{cases}
+\end{equation}
+Equations~\eqref{eq:potential}--\eqref{eq:offset} give costs of at least $6D-3D-2D=D$ and end budgets greater than $3D$.
+To read~\eqref{eq:external}, let~$U$ be one plus the contributions of the external $L,R$ vertices.
+Each external~$P_0$ or interior centre subtracts $2D$.
+Once we know that each channel supplies at most one external selection, $|U|<D$ and $|U-f_j(s)|<D$.
+Thus the payment test has just three cases.
+\begin{center}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+External penalties & Entrance to $R_s$ & Other weighted edge\\
+\midrule
+None & always & always\\
+One & $U\ge f_j(s)$ & always\\
+Two or more & never & never\\
+\bottomrule
+\end{tabular}
+\end{center}
+For example, with two penalties the left side is $U-4D<-3D$, below even the smaller offset.
+
+\subsection{Writing and reading a symbol}\label{sec:read}
+
+\paragraph{The external selections.}
+Starting at an end configuration, each channel always contains exactly one external selection among its internal vertices.
+There is also exactly one external selection at a centre.
+We call this centre the \emph{marker}.
+It is in the row opposite the agent.
+
+These assertions hold initially.
+A weighted move changes only the current selection.
+On a match or writing edge, the agent's old vertex becomes external and its new vertex ceases to be external, both in the same channel.
+On the zigzag the agent moves to the marker, leaving its old centre as the new marker.
+This proves all three assertions by induction.
+
+An external~$L_s$ or~$R_s$ records symbol~$s$.
+A match preserves that symbol.
+An external~$P_0$ can occur during writing.
+The side of the channel carrying the external selection is forced independently in each row.
+Start at the current path in the agent's row and at the marker path in the opposite row.
+Neither starting path supplies an external selection to a channel.
+Each adjacent channel must therefore use its farther path, which cannot supply a selection to the next channel.
+Continue outwards in both directions.
+
+In particular, suppose the current path and the marker have adjacent indices $k,k+1$ in either order.
+We call this \emph{cut~$k$}.
+All channels $j\le k$ then have their external selection on the~$R,P$ arm and all channels $j>k$ on the~$L$ arm.
+See \figref{cut} for $k=2$.
+
+% A directed weighted edge with its arrow centred on the segment.
+\newcommand{\wed}[2]{%
+ \draw[weighted] (#1)--(#2);
+ \draw[arr] ($(#1)!.23!(#2)$)--($(#1)!.65!(#2)$);}
+% Draw a binary channel in a local frame directed from left to right.
+% The first three arguments are its index, horizontal offset and vertical sign.
+% The last two arguments select the depth (0,1,2,3) on the left arm
+% and (0,1,2) on the right arm. Depth 0 means directed towards the centre.
+\newcommand{\binarydrawing}[5]{%
+ \begin{scope}[shift={(#2,0)},yscale=#3]
+ \coordinate (c#1a) at (0,1); \coordinate (c#1b) at (3.8,1);
+ \coordinate (c#1r) at (.57,1.76); \coordinate (c#1p) at (.83,2.55);
+ \coordinate (c#1s) at (1.48,3.15); \coordinate (c#1l) at (3.23,1.76);
+ \coordinate (c#1t) at (2.68,3.15);
+ \draw[ordinary] (c#1r)--(c#1l) (c#1s)--(c#1t) (c#1l)--(c#1p)--(c#1t);
+ \ifnum#4>0 \wed{c#1a}{c#1r}\else\wed{c#1r}{c#1a}\fi
+ \ifnum#4>1 \wed{c#1r}{c#1p}\else\wed{c#1p}{c#1r}\fi
+ \ifnum#4>2 \wed{c#1p}{c#1s}\else\wed{c#1s}{c#1p}\fi
+ \ifnum#5>0 \wed{c#1b}{c#1l}\else\wed{c#1l}{c#1b}\fi
+ \ifnum#5>1 \wed{c#1l}{c#1t}\else\wed{c#1t}{c#1l}\fi
+ \foreach \letter in {r,p,s,l,t}\node[vertex] at (c#1\letter){};
+ \ifcase#4\or\node[sel] at (c#1r){};\or\node[sel] at (c#1p){};\or\node[sel] at (c#1s){};\fi
+ \ifcase#5\or\node[sel] at (c#1l){};\or\node[sel] at (c#1t){};\fi
+ \end{scope}}
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1.28cm,y=.84cm,font=\small]
+\binarydrawing{1}{0}{1}{3}{0}
+\binarydrawing{2}{1.9}{-1}{1}{0}
+\binarydrawing{3}{3.8}{1}{0}{2}
+\binarydrawing{4}{5.7}{-1}{0}{1}
+\draw[ordinary] (c1a)--(c2a)--(c3a)--(c4a)--(c3b)--(c4b);
+\foreach \at/\idx in {c1a/0,c2a/1,c3b/4,c4b/5}
+ \node[vertex] at (\at){};
+\node[sel] at (c3a){};\node[agent] at (c3a){};
+\node[sel] at (c4a){};\draw[rust,thick] ($(c4a)+(-.145,-.22)$) rectangle ($(c4a)+(.145,.22)$);
+\foreach \at/\idx in {c1a/0,c3a/2,c3b/4}
+ \node[below=7pt] at (\at){$T_{\idx}$};
+\foreach \at/\idx in {c2a/1,c4a/3,c4b/5}
+ \node[above=7pt] at (\at){$T_{\idx}$};
+\node[above=2pt] at (c1s) {$R_1$};
+\node[below left=2pt] at (c2r) {$R_0$};
+\node[above=2pt] at (c3t) {$L_1$};
+\node[below right=2pt] at (c4l) {$L_0$};
+\node[tag] at (1.9,4.25) {test 1};
+\node[tag] at (5.7,4.25) {test 3};
+\node[tag] at (3.8,-4.25) {test 2};
+\node[tag] at (7.6,-4.25) {test 4};
+\end{tikzpicture}
+\caption{Cut $2$ in a graph with four binary channels.
+The ring marks the agent at~$T_2$ and the square marks~$T_3$.
+The four other filled vertices record $1,0,1,0$ in test order.
+To advance, the agent must cross the upper channel from~$T_2$ to~$T_4$.
+Its entrance test uses $r_1(1),r_2(0),\ell_3(1),\ell_4(0)$.}\label{fig:cut}
+\end{figure}
+
+\paragraph{Writing at an end.}
+Keep the marker at~$T_0$ or~$T_{m+1}$.
+With only $L,R$ vertices externally selected in the channels, the agent can travel along its row.
+In the next channel the external selection is on the far arm, so the agent may walk to its match, use it and follow the far arm to the next centre.
+All weighted edges on the way are affordable by~\eqref{eq:external}.
+The same argument works in either direction.
+
+To change $0$ to $1$, reach~$R_0$ with~$L_0$ selected, using the match from~$L_0$ first if necessary.
+Follow the walk
+\begin{equation}\label{eq:write}
+ R_0,\ P_0,\ L_0,\ L_1,\ P_0,\ R_1.
+\end{equation}
+In~\eqref{eq:write} the only weighted step with an external~$P_0$ is $L_0L_1$.
+Its offset is $-3D$, so the step is affordable even with that one penalty.
+Now~$L_1$ is external.
+To return to the left centre follow the~$R$ arm back.
+To return to the right centre first use the new match $R_1L_1$ and follow the~$L$ arm.
+The reverse walk changes $1$ to $0$.
+Using matches to return to the initial centre, we can rewrite the entire lower row on the left and the entire upper row on the right.
+
+\paragraph{Advancing the scan.}
+Start with the agent at~$T_{j-1}$ and marker~$T_j$, at cut $j-1$, with external symbols $s_1,\ldots,s_m$ and no external~$P$ vertex.
+Set $s=s_j$.
+The external selection in channel~$j$ is~$L_s$.
+As the agent walks along the other arm towards~$R_s$, the left side of~\eqref{eq:external} stays equal to
+\[
+ -2D+1+\sum_{k<j}r_k(s_k)+\sum_{k\ge j}\ell_k(s_k)=-2D+E_j .
+\]
+To reach~$R_s$ the agent must pass the entrance of~$R_s$ and, if $s=1$, that of~$R_0$.
+As $f_j(0)\le f_j(1)$, these payments are possible exactly when $E_j\ge f_j(s)$.
+Every other weighted edge on this trip is affordable with one penalty.
+Cross the match to~$L_s$ and follow its arm to~$T_{j+1}$.
+This leaves~$R_s$ external.
+The zigzag step to~$T_j$ now makes~$T_{j+1}$ the marker.
+For $j=1$ the initial zigzag step~$T_1T_0$ puts the agent in the required starting position.
+After $j=m$ we have the right end configuration.
+Reversing the walk implements the opposite crossing.
+
+\subsection{Why a walk cannot bypass a test}\label{sec:scan}
+
+\begin{lemma}[Zigzag scan]\label{lem:scan}
+Two end configurations communicate in MCL if and only if one can be obtained from the other by the row rewrites and switches of ends described in \secref{rows}.
+\end{lemma}
+\begin{proof}
+The preceding walks implement each operation.
+For the converse, take a shortest MCL walk between the prescribed end configurations.
+
+\emph{Writing requires an end marker.}
+At any vertex there is at most one legal ordinary move.
+At a noncentral vertex all ordinary neighbours lie on a single other weighted path, which has just one selection.
+At a centre only the marker can be an ordinary destination.
+If the marker is interior, meaning~$T_j$ with $1\le j\le m$, and some~$P_0$ is external, the left side of~\eqref{eq:external} is less than $-3D$.
+No weighted move is possible.
+Such a configuration has degree at most one in the configuration graph.
+It is neither prescribed endpoint, so it cannot occur on our shortest walk.
+
+A zigzag step preserves the external channel selections and has an interior marker on at least one side.
+Thus there is no external~$P_0$ on either side of such a step.
+While the marker is interior, the only possible ordinary moves within a row are matches, since a writing edge would give an external~$P_0$ immediately before or after the move.
+Hence every recorded symbol stays fixed.
+While an end marker stays fixed the agent remains in the opposite row, and only that row can change.
+
+\emph{Every trip across is monotone.}
+Record the marker index after each zigzag step, starting with the initial index.
+Every zigzag step changes the index by one, so this is a walk on $0,\ldots,m+1$.
+Suppose it turns back at an interior index~$j$, going from~$i$ to~$j$ and back to~$i$.
+The agent leaves~$T_j$ for~$T_i$ and later steps from~$T_i$ back to~$T_j$.
+The symbols are unchanged.
+At both ends the current path is~$W_j$ and the marker is~$T_i$, so the forced sides determine the same external selections.
+The current selection is also the same, at~$T_j$.
+Thus we have repeated a configuration, contradicting shortestness.
+Every departure from one end therefore takes the marker all the way to the other end.
+
+\emph{A monotone trip checks every symbol.}
+Consider a trip to the right.
+While the marker is~$T_j$, the agent must go from~$T_{j-1}$ to~$T_{j+1}$.
+In its row keep the weighted paths and just the match for the recorded symbol of each channel.
+This is a tree, since the paths are joined in a line by one match per channel.
+It contains every step of the agent during this interval.
+Any detour in a tree contains two consecutive steps along an edge and back.
+This restores the configuration, contradicting shortestness.
+
+Consequently the agent follows precisely the route of \secref{read}.
+It crosses the entrance of~$R_{s_j}$ at cut $j-1$ with~$L_{s_j}$ external.
+By~\eqref{eq:external} this requires $-2D+E_j\ge-2D+f_j(s_j)$.
+The same holds on a leftward trip by reversal.
+At each arrival or departure the agent is at the centre next to the end marker, so these are end configurations.
+Replacing each trip by a switch and each stay at an end by a rewrite proves the claim.
+
+\end{proof}
+
+\begin{proof}[Proof of \thmref{mcl}]
+Use the left end configurations of \secref{rows} with the given words above and all zeros below.
+By \lemref{scan} the possible operations are exactly the row rewrites and the crossings that pass the scan.
+By \lemref{certificate} those crossings are exactly the ones with compatible rows.
+The argument in \secref{rows} now gives equivalence to \HW.
+
+There are $O(n)$ channels of constant size.
+The drawing and the bandwidth bound follow from \secref{graph}.
+Since the labels are $O(n^2)$ in absolute value, $D=O(n^3)$, so the costs and prescribed budgets have polynomial size even in unary.
+Membership was proved in \secref{model}.
+\end{proof}
+
+\subsection{Costs one and two}\label{sec:small}
+
+\begin{corollary}\label{cor:small}
+MCL is \PSPACE-complete on outerplanar graphs of pathwidth at most four even when the weighted edges form vertex-disjoint paths on the outer face, every weighted edge has costs $1$ and $2$ at its two ends, and both prescribed budgets are one.
+\end{corollary}
+\begin{proof}
+Use the graph in \thmref{mcl}, where all costs are at least two.
+For each weighted edge $xy$ of costs~$a$ at~$x$ and~$b$ at~$y$, replace it by a weighted path.
+Read from~$x$ to~$y$, its ordered pairs of costs are
+\begin{equation}\label{eq:subdivide}
+ \underbrace{(2,1),\ldots,(2,1)}_{a-1\ \text{edges}},\quad
+ \underbrace{(1,2),\ldots,(1,2)}_{b-1\ \text{edges}} .
+\end{equation}
+In each prescribed configuration orient the entire path towards the original head.
+For a traversal from~$x$, the first $a-1$ steps each require two units and lose one.
+They are possible exactly for a starting budget $Q\ge a$ and then leave at least one unit.
+The remaining steps each require one and gain one, giving final budget $Q-a+b$.
+The reverse direction interchanges~$a$ and~$b$.
+
+To see why partial traversals give no additional moves, consider two successive visits to original vertices.
+The agent either uses an ordinary edge or stays on one replacement path, since its internal vertices have no other neighbours.
+On that path cancel immediate backtracks, each of which restores the arrows and budget.
+What remains is either empty or a full traversal.
+Thus at every visit to an original vertex each replacement path points towards one end and gives the same availability test as the original edge.
+The last step of a traversal checks all other edges at the destination.
+
+Both prescribed agent locations in our reduction are~$T_1$.
+For each of the original budgets~$Q_i$, $i=0,1$, attach a fresh path with $Q_i-1$ weighted edges, joining its root to~$T_1$ by one ordinary edge.
+The costs are $(1,2)$ from leaf to root.
+In configuration~$i$ put the agent at leaf~$i$ with budget one, orient path~$i$ towards its leaf and the other towards its root.
+Entering the graph from leaf~$0$ supplies budget~$Q_0$.
+Leaving it to reach leaf $1$ with budget one requires budget~$Q_1$ at~$T_1$.
+Any intermediate excursion into either path restores its orientation and the budget on return.
+Both added paths point towards their roots during the portion of the walk inside the original graph.
+This proves equivalence.
+Unary data ensure polynomial size.
+Subdividing boundary edges and attaching pendant paths by ordinary edges preserves the required embedding and the path condition.
+
+\paragraph{The path decomposition.}
+We describe the bags in detail because we will use the same order for token sliding.
+Sweep the two pendant paths first, keeping~$T_1$ and taking consecutive pairs on each path, including its root.
+Process channels in order.
+For channel~$j$ start with $\{T_{j-1},T_j\}$ and keep~$T_j$ throughout.
+To \emph{replace}~$p$ by~$q$ along a subdivided edge, take successive pairs on the path from~$p$ to~$q$, retaining the other specified vertices.
+Occasionally we also keep one endpoint throughout this replacement.
+
+Replace~$T_{j-1}$ by~$R_0$, then introduce~$L_0$.
+For a forced symbol simply drop~$R_0$.
+For a bit use these steps.
+\begin{enumerate}
+\item Keep $T_j,L_0$ and replace~$R_0$ by~$P_0$.
+\item Still keeping $T_j,L_0$, replace~$P_0$ by~$R_1$, retaining~$P_0$ throughout.
+\item Introduce~$L_1$ to form $\{T_j,L_0,P_0,R_1,L_1\}$.
+Drop~$P_0$ and~$R_1$.
+\item Replace~$L_1$ by~$L_0$, retaining~$L_0$ throughout and keeping~$T_j$.
+\end{enumerate}
+In both cases finish by replacing~$L_0$ by~$T_{j+1}$, ending with $\{T_j,T_{j+1}\}$.
+Consecutive centres cover the zigzag, and the bag introducing~$L_0$ and the five-vertex bag cover the matches and writing edges.
+Both~$L_0$ and~$P_0$ occur without a gap, and all other vertices occur consecutively by construction.
+Each replacement uses at most three vertices of its path (a consecutive pair and the retained endpoint) and at most two others.
+Thus the width is at most four.
+\end{proof}
+
+The unit budgets in \corref{small} refer to the two input configurations.
+Intermediate budgets can grow.
+The bandwidth of this construction also grows.
+Each replacement path has length~$\Theta(D)$, and $D\ge m$ by the choice of~$D$.
+There are $\Omega(mD)$ vertices but the diameter is $O(D)$, since all vertices are within $O(D)$ steps of the unchanged central zigzag.
+In an ordering of bandwidth~$b$, the distance in the order between the first and last vertices is at most~$b$ times their graph distance.
+Hence the bandwidth is $\Omega(m)$.
+
+\FloatBarrier
+
+\section{From mobile constraint logic to token sliding}\label{sec:simulation}
+
+We now take an arbitrary instance of \thmref{sim}.
+We use only the rules of MCL and the conservation law~\eqref{eq:conservation}.
+In particular, cycles of weighted edges are allowed.
+
+\subsection{Free space on paths}\label{sec:paths}
+
+A path on $2P$ vertices holds at most~$P$ independent tokens, one per disjoint consecutive pair.
+If it holds $P-d$, we call~$d$ its \emph{deficit}.
+We attach one such path to each original vertex, with that vertex as an endpoint called its \emph{port}.
+We count the port as part of its path.
+Number the vertices from $0$ at the port through $2P-1$.
+The standard placement of deficit~$d$ fills the $P-d$ odd positions farthest from the port.
+In particular, all standard placements leave the port empty.
+
+We will use the following elementary observation for both the paths and the edge attachments.
+\begin{lemma}\label{lem:path}
+Let an induced path have no occupied neighbour outside it.
+Any two independent placements of the same size on the path are connected by slides along the path, keeping the exterior fixed.
+\end{lemma}
+\begin{proof}
+Number positions from $0$ and pack the tokens to the left in order, moving token~$i$ to $2(i-1)$ for $i=1,2,\ldots$.
+Its predecessor has stopped two places before this destination, and its successor only gets farther away.
+Reverse the packing sequence for the second placement.
+\end{proof}
+
+When an edge $xy$ joins two ports, their private paths together with $xy$ form an induced path.
+If no exterior token interferes, we may transfer any amount of deficit between them that leaves both deficits in $[0,P]$ by \lemref{path}.
+The deficit travels in the direction opposite to the net motion of tokens.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=.69cm,y=1cm,font=\small]
+\foreach \yy/\dx/\dy in {0/2/0,-1.55/0/2}{
+ \draw[ordinary] (0,\yy)--(15,\yy);
+ \draw[rust,line width=1.25pt] (7,\yy)--(8,\yy);
+ \foreach \i in {0,...,15}{\node[vertex] at (\i,\yy){};}
+ \foreach \i in {0,...,3}{
+  \ifnum\i<\numexpr4-\dx\relax \node[token] at (2*\i,\yy){};\fi
+  \ifnum\i<\numexpr4-\dy\relax \node[token] at (15-2*\i,\yy){};\fi}
+ \node[above=3pt] at (7,\yy) {$x$}; \node[above=3pt] at (8,\yy) {$y$};
+ \node[tag,above=3pt] at (2.7,\yy) {deficit $\dx$};
+ \node[tag,above=3pt] at (12.3,\yy) {deficit $\dy$};}
+\draw[move] (10,-.60)--(5,-.60) node[midway,fill=white,inner sep=2pt,tag]{two tokens};
+\end{tikzpicture}
+\caption{Transferring a deficit of two from~$x$ to~$y$ across an ordinary edge.
+Each private path has capacity four.
+The two rows show the initial and final placements of the same six tokens.}\label{fig:paths}
+\end{figure}
+
+\subsection{What a weighted edge must do}\label{sec:interface}
+
+For each weighted edge we retain $xy$ and attach a graph along it, meeting the rest of the construction only at $x,y$.
+We call this graph an \emph{interlock}.
+Its interior consists of all its vertices except the ports.
+A port is \emph{clear} if it has no occupied neighbour in this interior.
+It is \emph{blocked} if it has at least two such neighbours.
+A blocked port cannot be occupied and cannot receive a token even from one of the blocking neighbours.
+
+Give the ports capacities $a_x=a$ and $a_y=b$.
+We want an orientation towards~$z$ to be represented by a load of~$a_z$ tokens above a fixed baseline.
+To reverse the edge, we must unload these tokens through~$z$ into its private path.
+When the load reaches zero, we want to transfer any remaining deficit across $xy$ before loading the other side.
+The next lemma specifies exactly what is needed, including the behaviour on slide sequences that depart from the intended simulation.
+
+\begin{lemma}[Interlock]\label{lem:lock}
+For positive integers $a,b$ with $b\le 2a$ there is an outerplane interlock of size $O(a+b)$ with $xy$ on the outer face.
+Its \emph{load}~$\lambda$ is the number of interior tokens minus a fixed baseline.
+\begin{enumerate}
+\item \emph{Loading.}
+There is a neutral placement~$I$ of load zero with both ports clear.
+For $z\in\{x,y\}$ there is a full placement~$F_z$ of load~$a_z$ with~$z$ clear.
+Starting at~$I$, we can reach~$F_z$ by taking~$a_z$ tokens from the private path at~$z$, provided it has that many.
+The path starts and ends in standard placement.
+The other port stays empty and all other vertices outside the interlock and path stay fixed.
+We assume that no fixed occupied vertex is adjacent to~$z$.
+\item \emph{Arbitrary slides.}
+Starting from a full placement, each maximal interval of positive load has a fixed head~$z$.
+In~$F_z$ the head is~$z$.
+Throughout the interval the opposite port is blocked and $\lambda\le a_z$.
+Every slide changing the load uses~$z$, including the slides entering and leaving the interval.
+\end{enumerate}
+\end{lemma}
+
+The proof is in \secref{interlock}.
+Reversing the first operation unloads a full interlock provided the same exterior conditions hold and the path at~$z$ is in standard placement with deficit at least~$a_z$.
+At nonpositive load we need no head and no lower bound on the load.
+
+\subsection{The graph and its standard independent sets}\label{sec:output}
+
+If the prescribed configurations have different values of~$C$ in~\eqref{eq:conservation}, output a fixed no-instance, for example a token required to move between two isolated vertices.
+Otherwise define
+\begin{equation}\label{eq:scale}
+ A=1+\max\bigl(\{C\}\cup\{m_e:e\in F\}\bigr),\qquad
+ P=A+C<2A .
+\end{equation}
+Put a private path of capacity~$P$ at each vertex.
+On every weighted edge $e=xy$ use the interlock with capacities
+\[
+ a_x=A+c(e,x),\qquad a_y=A+c(e,y).
+\]
+They both lie strictly between~$A$ and $2A$, so either port can be named~$x$.
+We will use this freedom in \secref{five}.
+Ordinary edges have no attachments.
+
+Encode a configuration $(\sigma,v,Q)$ of conserved value~$C$ as follows.
+On each weighted edge use the full placement at its head~$h_e$, of load $A+c(e,h_e)$.
+Give the path at~$v$ deficit $A+Q$ and every other private path deficit zero.
+Use the standard path placements.
+Since $0\le Q\le C$, all deficits fit.
+The ports are empty, so these placements give an independent set.
+
+\paragraph{A fixed total.}
+For any placement write~$D_v$ for the deficit on the private path at~$v$.
+To the interlock on~$e$ assign free space
+\[
+ s_e=A+m_e-\lambda_e .
+\]
+Its contribution in a standard encoding is exactly~$d_e$ from~\eqref{eq:conservation}.
+Hence
+\begin{equation}\label{eq:space}
+ \boxed{\displaystyle \sum_{v\in V}D_v+\sum_{e\in F}s_e=P.}
+\end{equation}
+In fact the left side is a fixed constant minus the number of tokens, since the private paths and the interlock interiors partition the vertex set.
+Thus the start and target encodings have equal size and~\eqref{eq:space} holds throughout every slide sequence from the start.
+The reference value $A+m_e$ is fixed even when the interlock has no head.
+
+\paragraph{Size and embedding.}
+Draw each interlock outside its weighted edge, identifying its copy of~$xy$ with that edge.
+This replaces one outer boundary occurrence of $xy$ by the other boundary walk of the interlock.
+All vertices remain incident with the outer face.
+For a bridge either occurrence can be used.
+Perform the attachments one by one and add the private paths in the remaining outer-face sectors at their ports.
+Disconnected components can be drawn separately.
+The output has $O((|V|+|F|)P)$ vertices and edges, polynomial in the unary input size by~\eqref{eq:conservation} and~\eqref{eq:scale}.
+
+\subsection{Simulating a walk}\label{sec:completeness}
+
+For an ordinary move from~$x$ to~$y$, both vertices are available, so all incident interlocks at either port have their heads there and leave the port clear.
+All other ports are empty.
+Transfer the entire deficit $A+Q$ from~$x$ to~$y$ by \lemref{path}, as in \figref{paths}.
+
+For a legal reversal from~$x$ to~$y$ on~$e$, all other incident interlocks leave their respective ports clear.
+Here $x,y$ denote the departure and arrival ports in either order.
+Use \lemref{lock} as follows.
+\begin{enumerate}
+\item Unload~$F_x$ to~$I$.
+The private path at~$x$ has deficit $A+Q\ge A+c(e,x)=a_x$, so it can receive the~$a_x$ tokens.
+Its remaining deficit is $Q-c(e,x)$.
+\item Both ports are now clear.
+Transfer this remaining deficit to~$y$ across $xy$ by \lemref{path}.
+\item Load~$F_y$ from the path at~$y$.
+The resulting deficit is
+\[
+ Q-c(e,x)+a_y=A+Q'\le A+C=P .
+\]
+This inequality also verifies that the path has the~$a_y$ tokens needed for loading.
+\end{enumerate}
+Every step ends with the private paths in standard placement.
+Thus the final independent set encodes exactly the new configuration.
+
+\paragraph{Example.}
+Consider just the weighted edge in \figref{rules}, with costs $3,5$ and initial budget~$4$.
+Then $C=6$, $A=7$, $P=13$ and the two capacities are $10$ and $12$.
+The following four placements illustrate~\eqref{eq:space}.
+\[
+\begin{array}{lrrrr}
+\toprule
+ &\lambda_e&D_x&D_y&s_e\\
+\midrule
+ \text{Before the move}&10&11&0&2\\
+ \text{After unloading at }x&0&1&0&12\\
+ \text{After transferring the deficit}&0&0&1&12\\
+ \text{After loading at }y&12&0&13&0\\
+\bottomrule
+\end{array}
+\]
+The remaining unit of deficit moves from~$x$ to~$y$ when one token crosses $xy$ from~$y$ to~$x$.
+The final deficit is $7+6$, representing budget $6$.
+
+\subsection{Recovering a walk from arbitrary slides}\label{sec:soundness}
+
+The free space may be scattered.
+We show that the places where it can pay for successive reversals still trace a walk of one agent.
+
+Consider a slide sequence between the two standard encodings.
+Every term in~\eqref{eq:space} is nonnegative.
+This is immediate for the private paths.
+On a positive interval, \lemref{lock} gives $\lambda_e\le A+c(e,h_e)$, hence $s_e\ge d_e\ge0$.
+If $\lambda_e\le0$, then $s_e\ge A+m_e>A$.
+By~\eqref{eq:scale} and~\eqref{eq:space}, at most one interlock can have nonpositive load at a time.
+
+Divide the sequence into maximal intervals of configurations in which all loads are positive, separated by intervals in which one load is nonpositive.
+A slide changes at most one load, by at most one.
+Thus each separating interval concerns a single edge, begins and ends at load zero on that edge, and is flanked by positive intervals (\figref{interval}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=.88cm,y=.83cm,font=\small]
+\fill[edgeblue!6] (-.55,-.43) rectangle (4.5,2.56);
+\fill[rust!7] (4.5,-.43) rectangle (9.5,2.56);
+\fill[edgeblue!6] (9.5,-.43) rectangle (14.55,2.56);
+\node[tag] at (2,2.16) {all loads positive};
+\node[tag] at (7,2.16) {only $\lambda_e\le0$};
+\node[tag] at (12,2.16) {all loads positive};
+\draw[quiet!70,dashed] (-.55,.48)--(14.55,.48);
+\node[left] at (-.55,.48) {$0$};
+\node[left] at (-.55,1) {$1$};
+\node[left] at (-.55,1.6) {$\lambda_e$};
+\draw[edgeblue,thick] (0,1.52)--(1,1.52)--(2,1)--(3,1)--(4,1)--(5,.48);
+\draw[rust,thick] (5,.48)--(6,.48)--(7,-.04)--(8,-.04)--(9,.48);
+\draw[edgeblue,thick] (9,.48)--(10,1)--(11,1)--(12,1.52)--(13,1)--(14,1);
+\foreach \x/\y in {0/1.52,1/1.52,2/1,3/1,4/1,5/.48,6/.48,7/-.04,8/-.04,9/.48,10/1,11/1,12/1.52,13/1,14/1}
+ \fill[ink] (\x,\y) circle (1.6pt);
+\foreach \x/\z in {4/x,10/y}{
+ \draw[teal,thick] (\x,1) circle (4pt);
+ \node[above,text=teal] at (\x,1.19) {head $\z$};}
+\draw[arr] (0,-1.15)--(3.87,-1.15) node[midway,above] {ordinary walk};
+\draw[weighted] (4.13,-1.15)--(9.87,-1.15) node[midway,above,ink] {one reversal};
+\draw[arr] (10.13,-1.15)--(14,-1.15) node[midway,above] {ordinary walk};
+\node[vertex,label=below:$x$] at (4,-1.15) {};
+\node[vertex,label=below:$y$] at (10,-1.15) {};
+\end{tikzpicture}
+\caption{A schematic reversal, omitting intermediate slides.
+At the two circled placements $s_e=A+m_e-1\ge A$.
+This locates the agent on each side of the interval.
+At the first zero, $s_e=A+m_e$ certifies payment.
+If the two heads coincide, omit the reversal.}\label{fig:interval}
+\end{figure}
+
+\begin{lemma}\label{lem:component}
+Every slide sequence between standard encodings gives an MCL walk between the encoded configurations.
+\end{lemma}
+\begin{proof}
+We recover an ordinary walk from each interval of positive loads and at most one reversal from each intervening interval.
+
+\paragraph{Where can the agent walk?}
+Fix an interval in which all loads are positive.
+The heads give a fixed orientation.
+Assign each vertex~$v$ the amount
+\[
+ D_v+\sum_{e:\,h_e=v}s_e .
+\]
+These amounts sum to~$P$.
+Keep only ordinary edges with both ends available, leaving every unavailable vertex isolated.
+
+The total assigned to each connected component is constant.
+A transfer between an interlock and a private path uses the head, so the two changes cancel at the same vertex.
+A slide between ports transfers one unit between adjacent vertices of the same component.
+Indeed, an unavailable port is blocked, and a weighted edge always has an unavailable end.
+All other slides preserve every amount.
+
+\paragraph{Which component?}
+At a prescribed endpoint the agent's path has deficit $A+Q\ge A$.
+At an end of the interval next to a separating interval, use the port through which the load of~$e$ changes between one and zero.
+On the positive side this port is the head of~$e$, and its share from~$e$ alone is
+\[
+ s_e=A+m_e-1\ge A .
+\]
+It is available, since any other interlock blocking it would prevent the slide in either direction.
+
+Thus at each end we have an available vertex whose component contains at least~$A$ units.
+The component totals are constant and $P<2A$, so there can be only one such component.
+An ordinary walk within it joins the two vertices.
+
+\paragraph{Where a reversal can occur.}
+Across a separating interval only the head of the edge~$e$ whose load reaches zero can change.
+The preceding walk finishes at the old head and the following walk starts at the new one.
+If the two coincide, take no step.
+Otherwise each is available in its respective orientation.
+To check the payment, use the first placement of load zero.
+All other interlocks still satisfy $s_f\ge d_f$, so~\eqref{eq:space} gives
+\[
+ A+C=P\ge A+m_e+\sum_{f\ne e}d_f .
+\]
+Cancelling~$A$ gives precisely~\eqref{eq:afford}.
+The reversal is legal.
+
+Starting with the prescribed budget, concatenate the ordinary walks and these reversals.
+By~\eqref{eq:conservation} every new orientation determines the budget uniquely.
+The final heads and vertex are the prescribed ones, so the final budget is also correct.
+\end{proof}
+
+\FloatBarrier
+\subsection{Constructing the interlock}\label{sec:interlock}
+
+We prove \lemref{lock}.
+We first check the restrictions on arbitrary slides, then construct the two loading sequences.
+
+\paragraph{A bank and its controller.}
+The construction uses just one blocking rule.
+A \emph{bank}~$R$ of capacity~$k$ is a path $R[1],\ldots,R[6k]$ divided into $2k$ consecutive triples.
+Join its \emph{controller} to the two ends of each triple.
+The usual placement fills the middle of every triple, leaving the controller clear of neighbours in the bank.
+Define the \emph{excess} by
+\[
+ e_R=\#\{\text{tokens in }R\}-2k\le k .
+\]
+The path has $3k$ disjoint consecutive pairs, each holding at most one token.
+If $e_R>0$, some triple contains two tokens.
+They must occupy its two ends, so the controller is blocked (\figref{bank}).
+In particular, a slide from the controller cannot create positive excess, since its reverse would move a token onto a blocked vertex.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=.83cm,y=1cm,font=\small]
+\foreach \off/\what/\setlist in {0/{usual placement}/{2,5},9/{positive excess}/{2,4,6}}{
+ \begin{scope}[xshift=\off cm]
+ \coordinate (hub) at (3.5,1.58);
+ \draw[ordinary] (1,0)--(6,0);
+ \foreach \i in {1,3,4,6}\draw[ordinary] (hub)--(\i,0);
+ \node[vertex,label=above:$c$] at (hub){};
+ \foreach \i in {1,...,6}\node[vertex] at (\i,0){};
+ \foreach \i in \setlist\node[token] at (\i,0){};
+ \foreach \i in {1,4}\draw[quiet] (\i-.17,-.19)--(\i-.17,-.32)--(\i+2.17,-.32)--(\i+2.17,-.19);
+ \node[tag] at (3.5,-.67){\what};
+ \end{scope}}
+\end{tikzpicture}
+\caption{A bank of capacity one with controller~$c$.
+On the right the last triple has tokens at both ends.
+Neither can move to~$c$, even though~$c$ is empty.}\label{fig:bank}
+\end{figure}
+
+For the intended moves we only need excesses between $-k$ and~$k$.
+Group the triples in pairs.
+Use the following six-bit patterns, with $1$ denoting a token.
+\[
+ \underbrace{010\,010}_{\text{usual}}\qquad
+ \underbrace{010\,101}_{\text{one more}}\qquad
+ \underbrace{000\,010}_{\text{one less}} .
+\]
+For excess~$e$ change the first $|e|$ pairs in the appropriate direction.
+All patterns start with a zero, so the pairs fit together and $R[1]$ stays empty in every prescribed placement.
+
+\paragraph{Three banks on the outer face.}
+
+Retain the port edge $xy$.
+Add a triangle on $h,u,v$ and join~$u$ to both ports.
+Use the following three banks.
+In the last column we specify one extra edge at the first vertex of each bank.
+\[
+\begin{array}{cccc}
+\toprule
+ \text{bank}&\text{capacity}&\text{controller}&\text{extra edge}\\
+\midrule
+ B&a&h&vB[1]\\
+ X&b&x&hX[1]\\
+ Y&a&y&uY[1]\\
+\bottomrule
+\end{array}
+\]
+There are no other edges.
+Write~$R\rev$ for the vertices of a bank in reverse order.
+The cyclic order
+\begin{equation}\label{eq:outer}
+ x,\ X\rev,\ h,\ B\rev,\ v,\ u,\ Y,\ y
+\end{equation}
+places every vertex on the outer face, with $xy$ on the boundary.
+Indeed each controller forms a fan in its own interval, and the remaining chords are the sides of the triangles $xuy$ and $huv$.
+The order in~\eqref{eq:outer} lists $12a+6b+5$ vertices, including the ports.
+
+% In boundary order the indices 0,...,22 are x, X[6]...X[1], h,
+% B[6]...B[1], v, u, Y[1]...Y[6], y. Unit capacities are used here.
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small]
+\foreach \i/\xx/\yy in {0/-6.45/0,1/-6.75/.72,2/-6.57/1.38,3/-6.07/2.02,4/-5.4/2.4,5/-4.6/2.55,6/-3.8/2.43,7/-3/2.05,8/-2.5/2.9,9/-1.8/3.43,10/-.93/3.72,11/.1/3.77,12/.98/3.62,13/1.8/3.14,14/2.1/2.53,15/1.74/1.15,16/3.27/1.93,17/4.02/2.32,18/4.8/2.43,19/5.52/2.14,20/6.08/1.63,21/6.53/.85,22/6.45/0}
+ \coordinate (c\i) at (\xx,\yy);
+\foreach \i in {1,...,22}{
+ \pgfmathtruncatemacro{\prev}{\i-1}
+ \draw[ordinary] (c\prev)--(c\i);}
+\draw[ordinary] (c0)--(c22) (c0)--(c15)--(c22) (c7)--(c14) (c7)--(c15);
+\foreach \i in {3,4,6}{\draw[ordinary] (c0)--(c\i);}
+\foreach \i in {10,11,13}{\draw[ordinary] (c7)--(c\i);}
+\foreach \i in {16,18,19}{\draw[ordinary] (c22)--(c\i);}
+\draw[edgeblue,line width=1.55pt] (c8)--(c9)--(c10)--(c11)--(c12)--(c13)--(c14)--(c15);
+\draw[rust,line width=1.55pt,dashed] (c1)--(c2)--(c3)--(c4)--(c5)--(c6)--(c7)--(c15);
+\draw[teal,line width=1.55pt] (c15)--(c16)--(c17)--(c18)--(c19)--(c20)--(c21);
+\foreach \i in {0,...,22}{\node[vertex] at (c\i) {};}
+\foreach \i in {2,5,8,10,12,14,17,20}{\node[token] at (c\i) {};}
+\foreach \i/\name in {0/x,22/y,7/h,15/u}\node[below=3pt] at (c\i) {$\name$};
+\foreach \i/\name in {6/X[1],8/B[6],13/B[1],16/Y[1]}\node[above=3pt] at (c\i) {$\name$};
+\node[above right=1pt] at (c14) {$v$};
+\node[left=3pt] at (c1) {$X[6]$};\node[right=3pt] at (c21) {$Y[6]$};
+\end{tikzpicture}
+\caption{The complete interlock for $a=b=1$ at the neutral placement~$I$.
+Bank~$B$ has excess one,~$X$ and~$Y$ are usual, and~$v$ is occupied.
+Both ports are clear.
+The two paths used for rearranging tokens meet at~$u$ and share the final bank~$Y$.
+Path~$W$ starts along the solid blue branch $B\rev,v,u$ and path~$Z$ along the dashed branch $X\rev,h,u$.}\label{fig:interlock}
+\end{figure}
+
+Bank~$X$ will determine the head.
+When it has positive excess it blocks~$x$.
+In the other case, as long as the load is positive, we must block~$y$ and prevent a token from entering~$X$ through~$h$.
+This is the purpose of the banks~$Y$ and~$B$.
+
+Let~$\chi$ count tokens on the triangle $huv$, so $\chi\le1$.
+The baseline is the usual bank total $4a+2b$, plus~$a$ extra tokens and one token for the triangle.
+Subtracting this baseline gives
+\begin{equation}\label{eq:load}
+ \lambda=e_X+e_B+e_Y-a+(\chi-1)
+       \ \le\ e_X+\min\{e_B,e_Y\},
+\end{equation}
+since $e_B,e_Y\le a$.
+This is the only inequality we need about arbitrary placements.
+
+\paragraph{The head and the capacity.}
+At positive load take the head to be~$x$ if $e_X\le0$ and~$y$ otherwise.
+\begin{itemize}
+\item If $e_X\le0$, inequality~\eqref{eq:load} forces both~$e_B$ and~$e_Y$ to be positive.
+Hence~$h$ and~$y$ are blocked.
+\item If $e_X>0$, bank~$X$ blocks~$x$.
+\end{itemize}
+In particular the opposite port is always blocked.
+To change from head~$x$ to head~$y$ in one slide, a token would have to enter~$X$ from~$h$ or~$x$.
+A token cannot leave~$h$ because~$h$ is blocked before the slide.
+A token cannot leave~$x$ either, since reversing that slide would put a token onto the now blocked~$x$.
+This also rules out a change in the other direction.
+
+Call a slide from the interior to a port an \emph{output} and its reverse an \emph{input}.
+Consider an output from positive load through~$z$.
+It must use the head, and the bank controlled by~$z$ must have nonpositive excess, or~$z$ would be blocked.
+Substitution in~\eqref{eq:load} gives
+\[
+ \begin{array}{lll}
+ z=x:& e_X\le0,& \lambda\le e_Y\le a,\\
+ z=y:& e_Y\le0,& \lambda\le e_X\le b .
+ \end{array}
+\]
+By reversal, every input ending at positive load uses the new placement's head and leaves load at most its capacity.
+This proves the bound throughout any positive interval starting full or entered from zero, since only inputs increase the load.
+
+\paragraph{Neutral and full placements.}
+Write $(e_X,e_B,e_Y)$ for the prescribed bank patterns with~$v$ occupied, $h,u$ empty and both ports empty.
+In this notation use
+\[
+ I=(0,a,0),\qquad F_x=(0,a,a),\qquad F_y=(b,a,0).
+\]
+Their loads are $0,a,b$ and their clear ports are respectively both ports,~$x$ and~$y$.
+Indeed, the corresponding banks are usual and~$u$ is empty.
+The two full placements have the indicated heads.
+We now show how to load them.
+
+\paragraph{Two paths for rearranging the banks.}
+With both ports empty we may redistribute tokens between~$B$ and~$Y$ along the induced path
+\[
+ W=(B\rev,v,u,Y).
+\]
+Here~$h$ stays empty and~$X$ has no edge to~$W$, so \lemref{path} applies.
+When~$B$ is usual and~$v$ is empty, we may instead redistribute between~$X$ and~$Y$ along
+\[
+ Z=(X\rev,h,u,Y).
+\]
+Here the only possible obstruction from~$B$ is at~$h$, and the usual placement leaves~$h$ clear.
+Both paths are highlighted in \figref{interlock}.
+
+For loading at~$x$ we start directly at~$I$.
+For loading at~$y$ we first put~$b$ tokens into~$X$ while keeping load zero.
+To free~$h$, move the excess of~$B$ to~$Y$.
+Then fill~$X$ from~$Y$ and restore~$Y$ to its usual placement.
+The table specifies each move by its path and its destination.
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & $e_X$ & $e_B$ & $e_Y$ & Occupied triangle vertex\\
+\midrule
+Start at $I$  & $0$ & $a$ & $0$ & $v$\\
+Use $W$ & $0$ & $0$ & $a$ & $u$\\
+Use $Z$ & $b$ & $0$ & $a-b$ & $u$\\
+Use $W$ & $b$ & $a-b$ & $0$ & $v$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Across each row change the untouched bank stays fixed and the excesses still sum to~$a$, so the chosen path has the same token count at both ends of the rearrangement.
+The first vertices of all banks are empty in the displayed placements.
+The assumption $b\le2a$ ensures $-a\le a-b\le a$, so both banks of capacity~$a$ can realize this excess.
+
+\paragraph{Loading either port.}
+Only one bank still needs filling.
+For~$x$, raise the excess of~$Y$ from $0$ to~$a$.
+For~$y$, raise that of~$B$ from $a-b$ to~$a$.
+Both banks are on~$W$, and the bank controlled by the supplying port~$z$ stays usual at the end of each step.
+
+To raise the chosen excess by one, first rearrange~$W$ to the next prescribed placement \emph{with the token at~$v$ omitted}.
+This preserves the count on~$W$ and leaves~$z$ clear.
+Use \lemref{path} on the private path to bring one token to~$z$, then slide it along $z,u,v$.
+These slides are legal because the other port,~$h$, $Y[1]$ and $B[1]$ are empty.
+The port~$z$ is clear again, so we can repack its path before repeating.
+This takes exactly~$a_z$ tokens and ends at~$F_z$, proving \lemref{lock}.
+
+\begin{proof}[Proof of \thmref{sim} and \thmref{main}]
+The interlock just proved has all the properties used in \secref{simulation} and is constructible in time linear in its size.
+The two directions of that simulation prove \thmref{sim}.
+Compose it with \thmref{mcl} to obtain \PSPACE-hardness of \TS{} on outerplanar graphs.
+On an~$N$-vertex graph there are at most $2^N$ independent sets.
+A search storing one set and a counter, followed by Savitch's theorem~\cite{savitch}, gives membership in \PSPACE.
+\end{proof}
+\FloatBarrier
+
+\subsection{Token sliding at pathwidth five}\label{sec:five}
+
+\begin{corollary}\label{cor:five}
+\TS{} is \PSPACE-complete on outerplanar graphs of pathwidth at most five.
+\end{corollary}
+
+\begin{proof}
+Apply the simulation directly to the graph from \thmref{mcl}, using its original costs.
+We use the order of bags in the proof of \corref{small}, omitting the two pendant paths.
+In place of a subdivision path we must now process an interlock.
+
+We list the bags for replacing~$x$ by~$y$ in the interlock of \secref{interlock}.
+Use the bank names~$B,X,Y$ of that section.
+In the table each row gives either a single bag or a sequence of bags, in the indicated order.
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Bag & Indices\\
+\midrule
+$\{x,X[i],X[i-1]\}$ & $i=6b,\ldots,2$\\
+$\{x,X[1],h\}$ &\\
+$\{x,h,B[i],B[i-1]\}$ & $i=6a,\ldots,2$\\
+$\{x,h,B[1],v\}$ &\\
+$\{x,h,v,u\}$ &\\
+$\{x,u,y\}$ &\\
+$\{u,y,Y[1]\}$ &\\
+$\{y,Y[i],Y[i+1]\}$ & $i=1,\ldots,6a-1$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Each bank is swept with its controller present.
+The last bag of~$X$, the last bag of~$B$ and the first bag of~$Y$ cover the three extra edges in the construction table.
+The two bags between~$B$ and~$Y$, $\{x,h,v,u\}$ and $\{x,u,y\}$, cover the triangles.
+Each vertex occurs consecutively.
+For the opposite replacement reverse the list.
+Crucially, the port designated~$x$ can be kept throughout the list in either order without exceeding four vertices, since every bag missing~$x$ has size at most three.
+
+For the replacement from~$P_0$ to~$R_1$ choose $x=P_0$.
+For the one from~$L_1$ to~$L_0$ choose $x=L_0$ and reverse the list.
+Both choices are permitted by~\eqref{eq:scale}.
+These are exactly the replacements in which an endpoint must be retained.
+With at most two additional vertices from the channel sweep, each bag has at most six vertices.
+
+It remains to include the private paths.
+Every port occurs in a bag of at most four original vertices with no interlock interior.
+For~$R_1$ and~$P_0$ insert the bag $\{T_j,L_0,P_0,R_1\}$ just before introducing~$L_1$, and for~$L_1$ take the bag just after dropping $P_0,R_1$.
+For the other ports the initial pair of centres and the bag $\{T_j,R_0,L_0\}$ introducing~$L_0$ suffice, together with the final pair of centres.
+At such a bag retain its vertices while sweeping consecutive pairs on the private path.
+This adds at most two vertices and preserves the interval condition.
+Thus the width is at most five.
+Hardness follows from the two reductions and membership from \thmref{main}.
+\end{proof}
+
+\section{Conclusion and open problems}\label{sec:questions}
+
+The simulation proves hardness of \TS{} on outerplanar graphs of pathwidth at most five.
+Forests admit a linear-time algorithm.
+Can the pathwidth bound be lowered to four, three or even two?
+The controllers in our construction have unbounded degree.
+Can one also impose a constant degree bound at treewidth two?
+
+The triangulated outerplanar case of the question of Bartier, Bousquet and Mouawad~\cite{galactic} remains open.
+Adding a chord can forbid a placement required by the simulation or give a token a new route.
+Can one enforce the same transfer of free space in a triangulated outerplanar graph?
+
+The zigzag has bandwidth at most six but uses a growing range of costs.
+Subdivision restricts every payment and refund to one or two units but makes the channels long.
+Does MCL remain \PSPACE-hard on outerplanar graphs of bounded bandwidth with the costs and prescribed budgets of \corref{small}?
+
+\FloatBarrier
+\section*{AI Usage}
+\addcontentsline{toc}{section}{AI Usage}
+Astra~6.3 produced the original construction for the hardness proof.
+We extracted \MCL{} (MCL) from that construction as a separate problem and simplified the proofs and their presentation.
+We also used AI assistance to formalize the reductions in Lean~4.
+The \href{https://github.com/sebastian-siebertz/mobile-constraint-logic}{GitHub repository} contains the proofs and describes their scope, including the use of Wrochna's hardness theorem as an external hypothesis.
+
+\phantomsection
+\addcontentsline{toc}{section}{References}
+\begingroup
+\small
+\setlength{\parskip}{0pt}
+\bibliographystyle{abbrv}
+\bibliography{refs}
+\endgroup
+\end{document}
