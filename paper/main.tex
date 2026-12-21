@@ -94,11 +94,11 @@ Indeed, graphs of treewidth at most one are forests. No token
 can leave its tree, so we can use the algorithm of Demaine
 et al.~\cite{trees} on each tree separately.
 
-Van der Zanden~\cite{vanderzanden} proved \PSPACE-completeness
+Van der Zanden~\cite[Theorem~8]{vanderzanden} proved \PSPACE-completeness
 even for planar graphs of maximum degree three and bounded
 bandwidth. Since bounded bandwidth implies bounded treewidth,
 this gives hardness at some constant treewidth. It left open
-the first case beyond forests. Bousquet~\cite{bousquet-hdr}
+the first case beyond forests. Bousquet~\cite[Conjecture~68]{bousquet-hdr}
 conjectured that \TS{} admits a polynomial-time algorithm on
 graphs of treewidth at most two.
 
@@ -323,9 +323,9 @@ six vertices per bag (\corref{five}).
 \subsection{Related work}
 
 Hearn and Demaine~\cite{hearn-demaine} used nondeterministic constraint logic to prove hardness of deciding whether some sequence of slides moves a specified token.
-Wrochna~\cite{wrochna} proved hardness at bounded bandwidth.
-Bousquet~\cite{bousquet-hdr} asked for the smallest bandwidth, pathwidth and treewidth bounds giving hardness.
-Bousquet, Deschamps, Mary, Mouawad and Pierron~\cite{tape} also highlighted this question.
+Wrochna~\cite[Proposition~5]{wrochna} proved hardness at bounded bandwidth even for maximum independent sets.
+Bousquet~\cite[Question~67]{bousquet-hdr} asked for explicit upper bounds on the bandwidth, pathwidth and treewidth sufficient for \PSPACE-completeness.
+Bousquet, Deschamps, Mary, Mouawad and Pierron~\cite[p.~29:3, footnote~2]{tape} also highlighted this question.
 Abbas, Hamieh, Mouawad and Slim~\cite{abbas-width4} proved NP-hardness for both sliding and jumping at treewidth four.
 
 Several attempts to understand the complexity of \TS{} at
@@ -337,7 +337,7 @@ Lemma~6 of their paper, as documented by Hoang~\cite{cactus-note}.
 The complexity of \TS{} on cactus graphs remains open.
 In his 2018 thesis, Hoang~\cite{hoang} suggested
 studying series-parallel graphs.
-In 2022, Bartier, Bousquet and Mouawad~\cite{galactic} asked whether \TS{}
+In 2022, Bartier, Bousquet and Mouawad~\cite[Question~1.2]{galactic} asked whether \TS{}
 admits a polynomial-time algorithm on outerplanar graphs
 and on triangulated outerplanar graphs.
 Bousquet~\cite{bousquet-hdr} reported that several
@@ -359,7 +359,7 @@ along edges changes the complexity of reachability already
 at treewidth two.
 
 On the algorithmic side, Francis and Prabhakaran~\cite{blockgraphs} extended polynomial-time solvability from trees to block graphs.
-For general surveys about the reconfiguration framework see~\cite{ito-reconf,survey-heuvel,survey-nishimura,survey-param}.
+For background on the reconfiguration framework, see~\cite{ito-reconf,survey-heuvel,survey-nishimura,survey-param}.
 
 \section{Mobile constraint logic}\label{sec:model}
 
@@ -430,7 +430,7 @@ For a fixed start configuration,~\eqref{eq:conservation} determines the budget f
 Fix a digraph~$H$, possibly with loops.
 An \emph{$H$-word} is a word over $V(H)$ in which every consecutive pair is an arc of~$H$.
 In \HW{} we are given two~$H$-words of the same length and ask whether one can be transformed into the other by changing a single letter at a time, keeping every intermediate word valid.
-Wrochna proved that there is a fixed~$H$ for which this problem is \PSPACE-complete~\cite{wrochna}.
+Wrochna proved that there is a fixed~$H$ for which this problem is \PSPACE-complete~\cite[Theorem~3]{wrochna}.
 We fix such an~$H$, number its vertices $0,\ldots,q-1$, and write $n\ge1$ for the word length.
 
 We first describe the two operations the agent should perform.
