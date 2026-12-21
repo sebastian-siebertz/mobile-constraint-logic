@@ -4,6 +4,8 @@
 
 [Read the paper (PDF)](paper/mobile-constraint-logic.pdf) · [LaTeX source](paper/main.tex) · [Proof map](PROOFS.md) · [Check the proofs](#reproduce-the-checks)
 
+[Zenodo archive for all versions](https://doi.org/10.5281/zenodo.25497913) · [GitHub releases](https://github.com/sebastian-siebertz/mobile-constraint-logic/releases)
+
 We prove that token sliding is PSPACE-complete on outerplanar graphs of pathwidth at most five. This settles the case of treewidth two. The proof introduces mobile constraint logic as an intermediate reconfiguration problem.
 
 [**The main reachability theorem**](Mobile/Main.lean) starts with two valid words of equal length over a nonempty finite alphabet. It constructs a finite graph and two equal-size independent sets. The words are reconfigurable exactly when the sets are connected by token slides. Lean also verifies a noncrossing vertex order, pathwidth at most five and a polynomial vertex bound for that same graph.
@@ -66,6 +68,6 @@ Please cite Amer E. Mouawad and Sebastian Siebertz, *Mobile constraint logic and
 
 ## Provenance and licence
 
-The paper is based on manuscript revision `3c6214b1187eb787d38f8868c4cc802747ff8b49`. The publication copy distinguishes the introductory path diagram from the later path-transfer figure and links to the Lean formalization. The formalization was developed with AI assistance. Manuscript authorship does not imply author review of every formal definition.
+The paper matches manuscript revision `14617c1693d9af027c20e56fa1a9cc9697bb6945`. Version 1.0.1 adds the [original archive DOI](https://doi.org/10.5281/zenodo.25497914) to the paper’s AI usage declaration. The Lean proofs are unchanged from version 1.0.0. The formalization was developed with AI assistance. Manuscript authorship does not imply author review of every formal definition.
 
 The Lean code, scripts and project documentation are licensed under the [Apache License 2.0](LICENSE). The paper, its LaTeX source and figures are © 2026 Amer E. Mouawad and Sebastian Siebertz. All rights reserved.

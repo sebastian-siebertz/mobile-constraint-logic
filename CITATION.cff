@@ -9,7 +9,7 @@ authors:
   - family-names: Siebertz
     given-names: Sebastian
     affiliation: University of Bremen
-version: "1.0.0"
+version: "1.0.1"
 date-released: "2026-12-21"
 repository-code: "https://github.com/sebastian-siebertz/mobile-constraint-logic"
 license: Apache-2.0
