@@ -8,11 +8,13 @@
 
 We prove that token sliding is PSPACE-complete on outerplanar graphs of pathwidth at most five. This settles the case of treewidth two. The proof introduces mobile constraint logic as an intermediate reconfiguration problem.
 
+**Which proof does Lean check?** The Lean files formalize the reductions in the [original paper](https://github.com/sebastian-siebertz/mobile-constraint-logic/blob/v1.0.0/paper/mobile-constraint-logic.pdf). The revised paper proves the same main result with a different score test, switch costs and two-path interlock. The Lean proofs do not cover these changes or the new slide-by-slide argument.
+
 [**The main reachability theorem**](Mobile/Main.lean) starts with two valid words of equal length over a nonempty finite alphabet. It constructs a finite graph and two equal-size independent sets. The words are reconfigurable exactly when the sets are connected by token slides. Lean also verifies a noncrossing vertex order, pathwidth at most five and a polynomial vertex bound for that same graph.
 
 ## Results
 
-All names in this table are in the `Mobile` namespace. The [proof map](PROOFS.md) follows the paper section by section.
+All names in this table are in the `Mobile` namespace. The [proof map](PROOFS.md) follows the original paper section by section.
 
 | Manuscript result | Lean entry points |
 | --- | --- |
@@ -28,7 +30,7 @@ All names in this table are in the `Mobile` namespace. The [proof map](PROOFS.md
 
 **Resource model.** The construction proofs count list visits, emitted records, unary marks and unit-cost operations on indexed tables and integers. For a fixed alphabet the resulting bounds are quartic for the two MCL outputs and quintic for the sliding output. The general unary simulation has a quadratic bound in its own input measure. The [decision procedures](Mobile/Decision.lean) use deterministic midpoint search. Lean proves correctness and a quadratic bound in the [depth-first register model](Mobile/Memory.lean). These statements concern the specified algorithms and cost models. A translation to a bit-level Turing machine, actual Lean evaluation time and runtime memory usage are outside the proofs.
 
-**Graph conventions.** The repository uses noncrossing orders for outerplanarity, filled elimination for treewidth, and finite ordered bags for pathwidth. The general simulation takes a [combinatorial description of the outer face](Mobile/BoundaryWalk.lean) that allows repeated corners and bridges. The word reduction constructs its own order. See [the proof map](PROOFS.md) for choices that differ from the presentation in the paper.
+**Graph conventions.** The repository uses noncrossing orders for outerplanarity, filled elimination for treewidth, and finite ordered bags for pathwidth. The general simulation takes a [combinatorial description of the outer face](Mobile/BoundaryWalk.lean) that allows repeated corners and bridges. The word reduction constructs its own order. See [the proof map](PROOFS.md) for choices that differ from the presentation in the original paper.
 
 ## Reproduce the checks
 
@@ -68,6 +70,6 @@ Please cite Amer E. Mouawad and Sebastian Siebertz, *Mobile constraint logic and
 
 ## Provenance and licence
 
-The paper matches manuscript revision `8f3af090e4fb4bffccee3bbf0c5a18430573777e`. Version 1.0.1 adds the [original archive DOI](https://doi.org/10.5281/zenodo.25497914) to the paper’s AI usage declaration and clarifies the references in the introduction. The Lean proofs are unchanged from version 1.0.0. The formalization was developed with AI assistance. Manuscript authorship does not imply author review of every formal definition.
+The current paper is based on Overleaf revision `5cbeb3a8840be325c36a4978cf8b67c0077c021b`. Zenodo archives the [original manuscript and formalization](https://doi.org/10.5281/zenodo.25497914) from [v1.0.0](https://github.com/sebastian-siebertz/mobile-constraint-logic/tree/v1.0.0). The Lean proofs are unchanged from version 1.0.0. The formalization was developed with AI assistance. Manuscript authorship does not imply author review of every formal definition.
 
 The Lean code, scripts and project documentation are licensed under the [Apache License 2.0](LICENSE). The paper, its LaTeX source and figures are © 2026 Amer E. Mouawad and Sebastian Siebertz. All rights reserved.

@@ -1,6 +1,8 @@
 # Proof map
 
-Numbers refer to the sections of the [paper](paper/mobile-constraint-logic.pdf). All names below are in the Mobile namespace. Start with [Main](Mobile/Main.lean) for the concrete graph and [Completeness](Mobile/Completeness.lean) for the complexity conclusions. The source of each theorem gives its exact hypotheses.
+Section numbers and comparisons here refer to the [original paper at v1.0.0](https://github.com/sebastian-siebertz/mobile-constraint-logic/blob/v1.0.0/paper/mobile-constraint-logic.pdf). The [revised paper](paper/mobile-constraint-logic.pdf) changes the score test, switch costs, interlock and proof of the converse simulation. Those changes are outside this formalization.
+
+ All names below are in the Mobile namespace. Start with [Main](Mobile/Main.lean) for the concrete graph and [Completeness](Mobile/Completeness.lean) for the complexity conclusions. The source of each theorem gives its exact hypotheses.
 
 ## Mobile constraint logic and search
 
